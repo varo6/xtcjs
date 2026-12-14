@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { Dropzone } from './Dropzone'
 import { FileList } from './FileList'
+import { LivePreview } from './LivePreview'
 import { Options } from './Options'
 import { Progress } from './Progress'
 import { Results } from './Results'
@@ -125,16 +126,22 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
   const lastProgressFlushRef = useRef(0)
   const previewCacheRef = useRef(new Map<string, string[]>())
   const [options, setOptions] = useState<ConversionOptions>({
+    // Comics default to reading a whole page upright: per-page
+    // auto-cropping removes margins/titles/page numbers, and wide spreads
+    // are turned sideways instead of being split or letterboxed.
     device: 'X4',
-    splitMode: (fileType === 'image' || fileType === 'video') ? 'nosplit' : 'overlap',
-    splitSpreads: fileType === 'cbz',
+    splitMode: (fileType === 'image' || fileType === 'video' || fileType === 'cbz') ? 'nosplit' : 'overlap',
+    splitSpreads: false,
     pageOverview: 'none',
     dithering: fileType === 'pdf' ? 'atkinson' : 'floyd',
     is2bit: false,
     contrast: getDefaultContrast(fileType),
     horizontalMargin: 0,
     verticalMargin: 0,
-    orientation: (fileType === 'image' || fileType === 'video') ? 'portrait' : 'landscape',
+    autoCrop: fileType === 'cbz',
+    stripEdgeText: fileType === 'cbz',
+    rotateWideSpreads: fileType === 'cbz',
+    orientation: fileType === 'pdf' ? 'landscape' : 'portrait',
     firstPageIsCover: true,
     coverPortrait: false,
     landscapeFlipClockwise: false,
@@ -443,6 +450,8 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
         onConvert={handleConvert}
         isConverting={isConverting}
       />
+
+      <LivePreview files={selectedFiles} fileType={fileType} options={options} paused={isConverting} />
 
       <Options options={options} onChange={setOptions} fileType={fileType} />
 

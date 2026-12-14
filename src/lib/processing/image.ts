@@ -1,8 +1,15 @@
 // Image processing functions for manga optimization
 
-interface ContentBounds {
+export interface ContentBounds {
   x: number
   y: number
+  width: number
+  height: number
+}
+
+/** Minimal structural view of ImageData, so tests can pass plain pixel arrays. */
+export interface PixelData {
+  data: ArrayLike<number>
   width: number
   height: number
 }
@@ -201,6 +208,135 @@ export function findContentBounds(
     y,
     width: Math.max(1, right - x),
     height: Math.max(1, bottom - y)
+  }
+}
+
+/**
+ * Find the bounds of a manga page's artwork for per-page auto-cropping.
+ *
+ * Rows are grouped into ink bands separated by white gaps. With
+ * `stripEdgeText`, low-density bands at the top/bottom edges (running titles,
+ * page numbers, footers) are peeled off — but only while a solid panel body
+ * remains underneath, so borderless splash pages, title cards and small
+ * spot illustrations are never stripped away. Horizontal bounds are then
+ * measured inside the kept rows only, which keeps side-placed page numbers
+ * out of the result. Returns null for a blank page (caller keeps it whole).
+ */
+export function findAutoCropBounds(
+  image: PixelData,
+  options: { stripEdgeText?: boolean; whiteThreshold?: number } = {}
+): ContentBounds | null {
+  const { width, height } = image
+  if (width <= 0 || height <= 0) return null
+  const whiteThreshold = options.whiteThreshold ?? 245
+  const { data } = image
+
+  const isInk = (offset: number): boolean =>
+    0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2] < whiteThreshold
+
+  const rowCount = new Int32Array(height)
+  for (let y = 0; y < height; y++) {
+    let count = 0
+    const rowOffset = y * width * 4
+    for (let x = 0; x < width; x++) {
+      if (isInk(rowOffset + x * 4)) count++
+    }
+    rowCount[y] = count
+  }
+
+  interface Band { y0: number; y1: number; height: number; maxFrac: number; avgFrac: number }
+  const bands: Band[] = []
+  const minGap = Math.max(4, Math.round(height * 0.004))
+  const minRowInk = Math.max(2, Math.floor(width * 0.0015))
+  const pushBand = (y0: number, y1: number) => {
+    let sum = 0
+    let max = 0
+    for (let y = y0; y <= y1; y++) {
+      const frac = rowCount[y] / width
+      sum += frac
+      if (frac > max) max = frac
+    }
+    const bandHeight = y1 - y0 + 1
+    // Ignore dust specks and single-pixel compression artifacts.
+    if (bandHeight <= 3 && max < 0.02) return
+    bands.push({ y0, y1, height: bandHeight, maxFrac: max, avgFrac: sum / bandHeight })
+  }
+  let inBand = false
+  let bandStart = 0
+  let lastInkRow = 0
+  let whiteGap = 0
+  for (let y = 0; y < height; y++) {
+    if (rowCount[y] >= minRowInk) {
+      if (!inBand) { inBand = true; bandStart = y }
+      lastInkRow = y
+      whiteGap = 0
+    } else if (inBand) {
+      whiteGap++
+      if (whiteGap >= minGap) {
+        pushBand(bandStart, lastInkRow)
+        inBand = false
+      }
+    }
+  }
+  if (inBand) pushBand(bandStart, lastInkRow)
+  if (bands.length === 0) return null
+
+  // Running titles/page numbers: short bands whose ink never spans the page
+  // the way a panel border does. A full-width panel row reaches ~80% ink.
+  const isEdgeText = (band: Band): boolean =>
+    (band.height <= height * 0.04 && band.maxFrac < 0.08) ||
+    (band.height <= height * 0.075 && band.maxFrac < 0.45 && band.avgFrac < 0.28)
+
+  const hasPanelBody = (from: number, to: number): boolean => {
+    if (from > to) return false
+    if (bands[to].y1 - bands[from].y0 + 1 < height * 0.3) return false
+    for (let i = from; i <= to; i++) {
+      if (bands[i].maxFrac >= 0.45 || bands[i].height >= height * 0.12) return true
+    }
+    return false
+  }
+
+  let top = 0
+  let bottom = bands.length - 1
+  if (options.stripEdgeText) {
+    while (top < bottom && isEdgeText(bands[top]) && hasPanelBody(top + 1, bottom)) top++
+    while (bottom > top && isEdgeText(bands[bottom]) && hasPanelBody(top, bottom - 1)) bottom--
+  }
+
+  const keepY0 = bands[top].y0
+  const keepY1 = bands[bottom].y1
+  const keptHeight = keepY1 - keepY0 + 1
+
+  const colCount = new Int32Array(width)
+  for (let y = keepY0; y <= keepY1; y++) {
+    const rowOffset = y * width * 4
+    for (let x = 0; x < width; x++) {
+      if (isInk(rowOffset + x * 4)) colCount[x]++
+    }
+  }
+  const minColInk = Math.max(2, Math.floor(keptHeight * 0.0015))
+  let keepX0 = 0
+  while (keepX0 < width && colCount[keepX0] < minColInk) keepX0++
+  let keepX1 = width - 1
+  while (keepX1 > keepX0 && colCount[keepX1] < minColInk) keepX1--
+  if (keepX0 >= width) {
+    // Extremely sparse kept rows: fall back to any inked column.
+    keepX0 = colCount.findIndex(count => count > 0)
+    if (keepX0 < 0) return null
+    keepX1 = width - 1
+    while (colCount[keepX1] === 0) keepX1--
+  }
+
+  const pad = Math.max(4, Math.floor(Math.min(width, height) * 0.006))
+  const x = Math.max(0, keepX0 - pad)
+  const y = Math.max(0, keepY0 - pad)
+  const right = Math.min(width, keepX1 + pad + 1)
+  const cropBottom = Math.min(height, keepY1 + pad + 1)
+  return {
+    x,
+    y,
+    width: Math.max(1, right - x),
+    height: Math.max(1, cropBottom - y),
   }
 }
 
