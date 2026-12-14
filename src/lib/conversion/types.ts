@@ -13,6 +13,12 @@ export interface ConversionOptions {
   contrast: number
   horizontalMargin: number
   verticalMargin: number
+  /** Trim each page to its detected content bounds instead of (or after) fixed margins. */
+  autoCrop: boolean
+  /** With autoCrop, also peel isolated low-density edge bands (running titles, page numbers). */
+  stripEdgeText: boolean
+  /** In portrait mode, rotate wide pages 90° so they fill the screen sideways. */
+  rotateWideSpreads: boolean
   orientation: 'landscape' | 'portrait'
   firstPageIsCover: boolean
   coverPortrait: boolean

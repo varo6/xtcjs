@@ -219,6 +219,61 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
           </div>
         )}
 
+        {!isImageMode && !isVideoMode && (
+          <div className="option option-checkbox">
+            <label htmlFor="autoCrop" className="checkbox-label">
+              <input
+                type="checkbox"
+                id="autoCrop"
+                checked={options.autoCrop}
+                aria-describedby={options.autoCrop ? 'auto-crop-note' : undefined}
+                onChange={(e) => onChange({ ...options, autoCrop: e.target.checked })}
+              />
+              <span>Auto-crop margins (per page)</span>
+            </label>
+            {options.autoCrop && (
+              <InfoNote id="auto-crop-note">
+                Detects each page&apos;s panels and trims the blank margins around them, so the art fills more of the screen.
+              </InfoNote>
+            )}
+          </div>
+        )}
+
+        {!isImageMode && !isVideoMode && (
+          <div className="option option-checkbox">
+            <label htmlFor="stripEdgeText" className="checkbox-label">
+              <input
+                type="checkbox"
+                id="stripEdgeText"
+                checked={options.stripEdgeText}
+                disabled={!options.autoCrop}
+                onChange={(e) => onChange({ ...options, stripEdgeText: e.target.checked })}
+              />
+              <span>Also cut edge titles &amp; page numbers</span>
+            </label>
+          </div>
+        )}
+
+        {!isImageMode && !isVideoMode && options.orientation === 'portrait' && (
+          <div className="option option-checkbox">
+            <label htmlFor="rotateWideSpreads" className="checkbox-label">
+              <input
+                type="checkbox"
+                id="rotateWideSpreads"
+                checked={options.rotateWideSpreads}
+                aria-describedby={options.rotateWideSpreads ? 'rotate-spreads-note' : undefined}
+                onChange={(e) => onChange({ ...options, rotateWideSpreads: e.target.checked })}
+              />
+              <span>Show wide spreads sideways</span>
+            </label>
+            {options.rotateWideSpreads && (
+              <InfoNote id="rotate-spreads-note">
+                Double-page art is rotated 90° to fill the screen; turn the reader sideways to read it.
+              </InfoNote>
+            )}
+          </div>
+        )}
+
         <div className="option">
           <label htmlFor="dithering">Dithering</label>
           <select

@@ -71,11 +71,13 @@ export async function convertToXtc(
   }
 }
 
-function resolvePageOptions(options: ConversionOptions, forceNoSplit: boolean, isCover: boolean): ConversionOptions {
+/** Per-page options: the only place cover/force-nosplit adjustments are made. */
+export function resolvePageOptions(options: ConversionOptions, forceNoSplit: boolean, isCover: boolean): ConversionOptions {
   let resolved = forceNoSplit ? { ...options, splitMode: 'nosplit' as const } : options
   if (isCover) {
-    // Crosspoint uses XTC page 0 as the home preview, so keep the cover whole.
-    resolved = { ...resolved, splitMode: 'nosplit' }
+    // Crosspoint uses XTC page 0 as the home preview, so keep the cover whole
+    // and upright: never turn it sideways as a wide spread.
+    resolved = { ...resolved, splitMode: 'nosplit', rotateWideSpreads: false }
     if (resolved.coverPortrait && resolved.orientation === 'landscape') {
       resolved = { ...resolved, orientation: 'portrait' }
     }
@@ -150,7 +152,7 @@ function getBaseName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1)
 }
 
-function moveCoverToFront(pages: SourcePage[], metadata: BookMetadata): SourcePage[] {
+export function moveCoverToFront(pages: SourcePage[], metadata: BookMetadata): SourcePage[] {
   let coverIndex = -1
 
   if (Number.isInteger(metadata.coverPage) && (metadata.coverPage ?? 0) > 0) {

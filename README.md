@@ -89,6 +89,26 @@ For reTerminal Sticky, install CrossPoint Reader first. The generated XTC files 
 
 ### Manga and comics
 
+The CBZ converter defaults to reading whole pages upright:
+
+| Setting | Value |
+|---------|-------|
+| Target device | X4 |
+| Orientation | Portrait |
+| Split | No split |
+| Auto-crop margins (per page) | On |
+| Also cut edge titles & page numbers | On |
+| Show wide spreads sideways | On |
+
+Auto-crop detects each page's panels and trims the blank margins around
+them. Edge titles and page numbers sitting in the margins are cut too,
+while borderless pages and spot illustrations are kept whole. Wide
+(double-page) art is rotated 90° to fill the portrait screen — turn the
+reader sideways to read it. The live preview shows the exact output page
+(or the crop area on the original) before you convert.
+
+For the larger-screen, split-page reading style, use:
+
 | Setting | Value |
 |---------|-------|
 | Dithering | Floyd-Steinberg |

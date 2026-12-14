@@ -1,5 +1,5 @@
 import { applyDithering } from '../processing/dithering'
-import { applyContrast, calculateFourWaySegments, calculateOverlapSegments, calculateSpreadSegments, findContentBounds, shouldSplitPage, toGrayscale } from '../processing/image'
+import { applyContrast, calculateFourWaySegments, calculateOverlapSegments, calculateSpreadSegments, findAutoCropBounds, findContentBounds, shouldSplitPage, toGrayscale, type ContentBounds } from '../processing/image'
 import { context2d, createCanvas, encodeJpeg, extractAndRotate, extractRegion, resizeWithPadding, rotateCanvas, type PageCanvas } from '../processing/canvas'
 import { imageDataToXtg, imageDataToXth } from '../processing/xtg'
 import { getTargetDimensions } from '../devices'
@@ -22,6 +22,41 @@ interface RenderedPage {
   canvas: PageCanvas
 }
 
+/** A page is a double-page spread when its pre-crop aspect is clearly wide. */
+const WIDE_SPREAD_ASPECT = 1.05
+
+export interface PagePreview {
+  /** First output canvas, exactly as the converter would encode it. */
+  canvas: PageCanvas
+  /** Area of the source page that survives cropping, in source pixels. */
+  cropRect: ContentBounds
+  sourceWidth: number
+  sourceHeight: number
+  wideSpread: boolean
+  /** The previewed output page is rotated 90° (wide spread shown sideways). */
+  rotated: boolean
+  outputCount: number
+}
+
+/**
+ * Render a page exactly as conversion does, without XTC encoding, so the
+ * live preview cannot drift from the output. Shares prepareBase and
+ * renderPrepared with convertPage.
+ */
+export function previewPage(source: DecodedPage, pageNum: number, options: ConversionOptions): PagePreview {
+  const prepared = prepareBase(source, options)
+  const { pages, rotated } = renderPrepared(prepared, pageNum, options)
+  return {
+    canvas: pages[0].canvas,
+    cropRect: prepared.cropRect,
+    sourceWidth: source.width,
+    sourceHeight: source.height,
+    wideSpread: prepared.wideSpread,
+    rotated,
+    outputCount: pages.length,
+  }
+}
+
 export async function convertPage(
   source: DecodedPage,
   pageNum: number,
@@ -36,20 +71,66 @@ export async function convertPage(
   return pages
 }
 
-function renderPage(source: DecodedPage, pageNum: number, options: ConversionOptions): RenderedPage[] {
-  const { width: targetWidth, height: targetHeight } = getTargetDimensions(options.device)
+interface PreparedBase {
+  canvas: PageCanvas
+  width: number
+  height: number
+  /** Page size before auto-crop; page-kind decisions (spread vs page) use this. */
+  pageWidth: number
+  pageHeight: number
+  cropRect: ContentBounds
+  wideSpread: boolean
+}
+
+function prepareBase(source: DecodedPage, options: ConversionOptions): PreparedBase {
   const { x, y, width, height } = getAxisCropRect(source.width, source.height, options)
 
-  const base = createCanvas(width, height)
+  let base = createCanvas(width, height)
   const ctx = context2d(base)
   // Transparent source pixels become white, as on paper.
   ctx.fillStyle = 'rgb(255, 255, 255)'
   ctx.fillRect(0, 0, width, height)
   ctx.drawImage(source, x, y, width, height, 0, 0, width, height)
-  if (options.contrast > 0) {
-    applyContrast(ctx, width, height, options.contrast)
+
+  let cropRect: ContentBounds = { x, y, width, height }
+  let contentWidth = width
+  let contentHeight = height
+  // Wide-spread detection uses the pre-auto-crop aspect: a short wide panel
+  // cropped out of a portrait page must not be mistaken for a spread.
+  const wideSpread = width > height * WIDE_SPREAD_ASPECT
+
+  if (options.autoCrop) {
+    // Measure on the raw pixels, before contrast stretches the histogram.
+    const bounds = findAutoCropBounds(ctx.getImageData(0, 0, width, height), {
+      stripEdgeText: options.stripEdgeText,
+    })
+    if (bounds && (bounds.x > 0 || bounds.y > 0 || bounds.width < width || bounds.height < height)) {
+      base = extractRegion(base, bounds.x, bounds.y, bounds.width, bounds.height)
+      cropRect = { x: x + bounds.x, y: y + bounds.y, width: bounds.width, height: bounds.height }
+      contentWidth = bounds.width
+      contentHeight = bounds.height
+    }
   }
-  toGrayscale(ctx, width, height)
+
+  if (options.contrast > 0) {
+    applyContrast(context2d(base), contentWidth, contentHeight, options.contrast)
+  }
+  toGrayscale(context2d(base), contentWidth, contentHeight)
+
+  return { canvas: base, width: contentWidth, height: contentHeight, pageWidth: width, pageHeight: height, cropRect, wideSpread }
+}
+
+function renderPage(source: DecodedPage, pageNum: number, options: ConversionOptions): RenderedPage[] {
+  return renderPrepared(prepareBase(source, options), pageNum, options).pages
+}
+
+function renderPrepared(
+  prepared: PreparedBase,
+  pageNum: number,
+  options: ConversionOptions
+): { pages: RenderedPage[]; rotated: boolean } {
+  const { width: targetWidth, height: targetHeight } = getTargetDimensions(options.device)
+  const { canvas: base, width, height } = prepared
 
   const page = (suffix: string, canvas: PageCanvas): RenderedPage => {
     applyDithering(context2d(canvas), targetWidth, targetHeight, options.dithering, options.is2bit)
@@ -58,14 +139,19 @@ function renderPage(source: DecodedPage, pageNum: number, options: ConversionOpt
   const fit = (canvas: PageCanvas) => resizeWithPadding(canvas, 255, targetWidth, targetHeight)
   const letter = (index: number) => String.fromCharCode(97 + index)
 
-  const shouldSplit = shouldSplitPage(width, height, options.orientation, options.splitMode, options.splitSpreads)
+  const shouldSplit = shouldSplitPage(prepared.pageWidth, prepared.pageHeight, options.orientation, options.splitMode, options.splitSpreads)
+  const rotation = options.landscapeFlipClockwise ? -90 : 90
   if (options.orientation === 'portrait' && !shouldSplit) {
-    return [page('0_page', applyImageMode(base, targetWidth, targetHeight, options.imageMode))]
+    // A wide double-page spread fits far more of the portrait screen when
+    // turned sideways (the reader is rotated to read it) than letterboxed.
+    if (options.rotateWideSpreads && prepared.wideSpread) {
+      return { pages: [page('0_spread', fit(rotateCanvas(base, rotation)))], rotated: true }
+    }
+    return { pages: [page('0_page', applyImageMode(base, targetWidth, targetHeight, options.imageMode))], rotated: false }
   }
 
-  const rotation = options.landscapeFlipClockwise ? -90 : 90
   if (!shouldSplit) {
-    return [page('0_spread', fit(rotateCanvas(base, rotation)))]
+    return { pages: [page('0_spread', fit(rotateCanvas(base, rotation)))], rotated: true }
   }
 
   const pages: RenderedPage[] = []
@@ -94,7 +180,7 @@ function renderPage(source: DecodedPage, pageNum: number, options: ConversionOpt
     pages.push(page('2_a', fit(extractAndRotate(base, 0, 0, width, half, rotation))))
     pages.push(page('2_b', fit(extractAndRotate(base, 0, half, width, half, rotation))))
   }
-  return pages
+  return { pages, rotated: false }
 }
 
 function clampMarginPercent(value: number): number {

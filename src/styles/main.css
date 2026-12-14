@@ -105,6 +105,7 @@ body {
       "dropzone options"
       "files options"
       "action options"
+      "preview options"
       "progress progress"
       "results results"
       "viewer viewer"
@@ -119,6 +120,7 @@ body {
   .options-panel { grid-area: options; align-self: start; }
   .file-list { grid-area: files; }
   .action-section { grid-area: action; align-self: start; }
+  .live-preview { grid-area: preview; align-self: start; min-width: 0; }
   .progress-section { grid-area: progress; }
   .results-section { grid-area: results; }
   .viewer-section { grid-area: viewer; }
