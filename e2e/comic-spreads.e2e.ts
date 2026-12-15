@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => openHarness(page))
 const spreadScenarios = [
   { name: 'thirds', options: {}, count: 13, perSpread: 6 },
   { name: 'halves', options: { splitMode: 'split' }, count: 9, perSpread: 4 },
+  { name: 'comics halves', options: { splitMode: 'split', readingDirection: 'ltr' }, count: 9, perSpread: 4 },
   { name: 'keep spreads', options: { splitSpreads: false }, count: 3, perSpread: 1 },
   { name: 'no split', options: { splitMode: 'nosplit' }, count: 3, perSpread: 1 },
   { name: 'portrait', options: { orientation: 'portrait' }, count: 3, perSpread: 1 },
@@ -62,6 +63,13 @@ test.describe('wide spreads', () => {
         expect(density[0], 'right top').toBeGreaterThan(density[1])
         expect(density[1], 'right bottom').toBeGreaterThan(density[2])
         expect(density[2], 'left top').toBeGreaterThan(density[3])
+      }
+
+      if (scenario.name === 'comics halves') {
+        const density = worker.xtc.pageData.slice(1, 5).map(inkFraction)
+        expect(density[0], 'left top').toBeGreaterThan(density[1])
+        expect(density[1], 'left bottom').toBeLessThan(density[2])
+        expect(density[2], 'right top').toBeGreaterThan(density[3])
       }
     })
   }

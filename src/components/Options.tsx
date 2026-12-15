@@ -27,6 +27,9 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
   const supportsSplit = !isImageMode && !isVideoMode &&
     (options.orientation === 'landscape' || fileType === 'pdf')
   const supportsCoverPortrait = !isImageMode && !isVideoMode && options.orientation === 'landscape'
+  const supportsReadingDirection =
+    (fileType === 'cbz' && options.orientation === 'landscape' && options.splitSpreads) ||
+    (fileType === 'pdf' && options.orientation === 'portrait' && options.splitMode === 'fourway')
   const showPageOverview = options.orientation === 'landscape' && supportsSplit &&
     options.splitMode !== 'nosplit' &&
     (fileType === 'cbz' || fileType === 'pdf')
@@ -164,6 +167,20 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
           </div>
         )}
 
+        {supportsReadingDirection && (
+          <div className="option">
+            <label htmlFor="readingDirection">Reading Direction</label>
+            <select
+              id="readingDirection"
+              value={options.readingDirection}
+              onChange={(e) => onChange({ ...options, readingDirection: e.target.value as ConversionOptions['readingDirection'] })}
+            >
+              <option value="rtl">Manga (right to left)</option>
+              <option value="ltr">Comics (left to right)</option>
+            </select>
+          </div>
+        )}
+
         {supportsSplit && (
           <div className="option">
             <label htmlFor="splitMode">Page Split</label>
@@ -192,7 +209,7 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
                 aria-describedby={options.splitSpreads ? SPREAD_NOTICE_ID : undefined}
                 onChange={(e) => onChange({ ...options, splitSpreads: e.target.checked })}
               />
-              <span>Split wide pages (right to left)</span>
+              <span>Split wide pages</span>
             </label>
             <div className="spread-notice-slot" aria-live="polite">
               {options.splitSpreads && (
