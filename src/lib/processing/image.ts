@@ -130,18 +130,21 @@ export function calculateOverlapSegments(
   return segments;
 }
 
-/** Split wide manga into right then left pages before applying the landscape crop. */
+/** Split a wide spread into reading-order columns before applying the landscape crop. */
 export function calculateSpreadSegments(
   width: number,
   height: number,
   splitMode: 'overlap' | 'split' | 'fourway' | 'nosplit',
   targetWidth = 480,
-  targetHeight = 800
+  targetHeight = 800,
+  readingDirection: 'rtl' | 'ltr' = 'rtl'
 ): Array<{ x: number; y: number; w: number; h: number }> {
   if (width <= height || (splitMode !== 'overlap' && splitMode !== 'split')) return []
 
   const middle = Math.floor(width / 2)
-  const columns = [{ x: middle, w: width - middle }, { x: 0, w: middle }]
+  const left = { x: 0, w: middle }
+  const right = { x: middle, w: width - middle }
+  const columns = readingDirection === 'rtl' ? [right, left] : [left, right]
   return columns.flatMap(({ x, w }) => {
     if (height === 1) return [{ x, y: 0, w, h: height }]
     const halfHeight = Math.floor(height / 2)
@@ -209,19 +212,23 @@ export function findContentBounds(
  */
 export function calculateFourWaySegments(
   width: number,
-  height: number
+  height: number,
+  readingDirection: 'rtl' | 'ltr' = 'rtl'
 ): Array<{ x: number; y: number; w: number; h: number }> {
   const halfWidth = Math.floor(width / 2)
   const rightWidth = width - halfWidth
   const halfHeight = Math.floor(height / 2)
   const bottomHeight = height - halfHeight
 
-  return [
+  const left = [
     { x: 0, y: 0, w: halfWidth, h: halfHeight },
-    { x: 0, y: halfHeight, w: halfWidth, h: bottomHeight },
+    { x: 0, y: halfHeight, w: halfWidth, h: bottomHeight }
+  ]
+  const right = [
     { x: halfWidth, y: 0, w: rightWidth, h: halfHeight },
     { x: halfWidth, y: halfHeight, w: rightWidth, h: bottomHeight }
   ]
+  return readingDirection === 'rtl' ? [...right, ...left] : [...left, ...right]
 }
 
 export function shouldSplitPage(

@@ -24,8 +24,9 @@ function renderPdfOptions(
 ) {
   const options: ConversionOptions = {
     device,
-    splitMode: 'nosplit',
-    splitSpreads: false,
+    splitMode: orientation === 'portrait' ? 'fourway' : 'nosplit',
+    splitSpreads: fileType === 'cbz',
+    readingDirection: 'rtl',
     pageOverview: 'none',
     dithering: 'atkinson',
     is2bit: false,
@@ -125,4 +126,13 @@ test('keeps the live region mounted but drops the notice reference when unselect
   expect(x4Markup).toContain('aria-live="polite"')
   expect(x4Markup).not.toContain('Requires CrossPoint Reader firmware')
   expect(x4Markup).not.toContain('aria-describedby')
+})
+
+test('offers manga and western comics reading directions for two-column PDF layouts', () => {
+  const markup = renderPdfOptions('portrait')
+  const cbzMarkup = renderPdfOptions('landscape', 'X4', true, 'cbz')
+  expect(markup).toContain('id="readingDirection"')
+  expect(cbzMarkup).toContain('id="readingDirection"')
+  expect(markup).toContain('Manga (right to left)')
+  expect(markup).toContain('Comics (left to right)')
 })
