@@ -15,6 +15,7 @@ const spreadScenarios = [
   { name: 'clockwise', options: { landscapeFlipClockwise: true }, count: 13, perSpread: 6 },
   { name: 'X3', options: { device: 'X3' }, count: 13, perSpread: 6 },
   { name: 'Sticky', options: { device: 'Sticky' }, count: 13, perSpread: 6 },
+  { name: 'eegoread A4', options: { device: 'EegoA4' }, count: 13, perSpread: 6 },
   { name: 'XTCH', options: { is2bit: true }, count: 13, perSpread: 6 },
   { name: 'margins', options: { horizontalMargin: 1, verticalMargin: 2 }, count: 13, perSpread: 6 },
   { name: 'chapter thirds', options: { firstPageIsCover: false }, count: 18, perSpread: 6 },
