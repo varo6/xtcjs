@@ -56,13 +56,6 @@ test('orders wide spreads left-to-right for western comics', () => {
   ])
 })
 
-test('orders two-column paper top-to-bottom within each reading-direction column', () => {
-  const rtl = calculateFourWaySegments(1643, 1201, 'rtl')
-  const ltr = calculateFourWaySegments(1643, 1201, 'ltr')
-  expect(rtl.map(({ x, y }) => [x, y])).toEqual([[821, 0], [821, 600], [0, 0], [0, 600]])
-  expect(ltr.map(({ x, y }) => [x, y])).toEqual([[0, 0], [0, 600], [821, 0], [821, 600]])
-})
-
 test('keeps other layouts out of the manga spread path', () => {
   expect(calculateSpreadSegments(835, 1200, 'overlap')).toEqual([])
   expect(calculateSpreadSegments(1200, 1200, 'overlap')).toEqual([])

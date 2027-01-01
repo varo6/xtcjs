@@ -24,8 +24,8 @@ function renderPdfOptions(
 ) {
   const options: ConversionOptions = {
     device,
-    splitMode: orientation === 'portrait' ? 'fourway' : 'nosplit',
-    splitSpreads: fileType === 'cbz',
+    splitMode: orientation === 'landscape' ? 'overlap' : 'nosplit',
+    splitSpreads: true,
     readingDirection: 'rtl',
     pageOverview: 'none',
     dithering: 'atkinson',
@@ -128,11 +128,8 @@ test('keeps the live region mounted but drops the notice reference when unselect
   expect(x4Markup).not.toContain('aria-describedby')
 })
 
-test('offers manga and western comics reading directions for two-column PDF layouts', () => {
-  const markup = renderPdfOptions('portrait')
-  const cbzMarkup = renderPdfOptions('landscape', 'X4', true, 'cbz')
-  expect(markup).toContain('id="readingDirection"')
-  expect(cbzMarkup).toContain('id="readingDirection"')
-  expect(markup).toContain('Manga (right to left)')
-  expect(markup).toContain('Comics (left to right)')
+test('offers a reading direction only where wide pages are split', () => {
+  expect(renderPdfOptions('landscape', 'X4', true, 'cbz')).toContain('id="readingDirection"')
+  expect(renderPdfOptions('portrait', 'X4', true, 'cbz')).not.toContain('id="readingDirection"')
+  expect(renderPdfOptions('landscape', 'X4', true, 'pdf')).not.toContain('id="readingDirection"')
 })

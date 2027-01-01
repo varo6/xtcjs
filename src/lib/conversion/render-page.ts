@@ -85,7 +85,7 @@ function renderPage(source: DecodedPage, pageNum: number, options: ConversionOpt
       pages.push(page(`3_${letter(i)}`, fit(extractAndRotate(base, seg.x, seg.y, seg.w, seg.h, rotation))))
     })
   } else if (options.splitMode === 'fourway') {
-    calculateFourWaySegments(width, height, options.readingDirection).forEach((seg, i) => {
+    calculateFourWaySegments(width, height).forEach((seg, i) => {
       const segment = trimToContent(extractRegion(base, seg.x, seg.y, seg.w, seg.h))
       pages.push(page(`4_${letter(i)}`, fit(options.orientation === 'portrait' ? segment : rotateCanvas(segment, rotation))))
     })

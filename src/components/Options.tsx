@@ -27,9 +27,8 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
   const supportsSplit = !isImageMode && !isVideoMode &&
     (options.orientation === 'landscape' || fileType === 'pdf')
   const supportsCoverPortrait = !isImageMode && !isVideoMode && options.orientation === 'landscape'
-  const supportsReadingDirection =
-    (fileType === 'cbz' && options.orientation === 'landscape' && options.splitSpreads) ||
-    (fileType === 'pdf' && options.orientation === 'portrait' && options.splitMode === 'fourway')
+  const supportsReadingDirection = fileType === 'cbz' && options.orientation === 'landscape' &&
+    options.splitMode !== 'nosplit' && options.splitSpreads
   const showPageOverview = options.orientation === 'landscape' && supportsSplit &&
     options.splitMode !== 'nosplit' &&
     (fileType === 'cbz' || fileType === 'pdf')
