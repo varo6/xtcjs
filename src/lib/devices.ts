@@ -1,4 +1,4 @@
-export type DeviceId = 'X4' | 'X3' | 'Sticky'
+export type DeviceId = 'X4' | 'X3' | 'Sticky' | 'EegoA4'
 
 export interface DeviceSpec {
   label: string
@@ -17,6 +17,13 @@ export const DEVICES: Record<DeviceId, DeviceSpec> = {
     width: 480,
     height: 800,
     notice: 'Requires CrossPoint Reader firmware. Not compatible with the original Seeed firmware.',
+  },
+  EegoA4: {
+    label: 'eegoread A4',
+    name: 'eegoread A4 with CrossPoint Reader',
+    width: 552,
+    height: 768,
+    notice: 'Sized for CrossPoint Reader firmware.',
   },
 }
 

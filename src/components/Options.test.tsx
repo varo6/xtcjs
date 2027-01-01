@@ -74,12 +74,13 @@ test('offers Sticky as a target device', () => {
 test('labels every target device with its panel size', () => {
   const markup = renderPdfOptions('portrait')
 
-  expect(DEVICE_IDS).toEqual(['X4', 'X3', 'Sticky'])
+  expect(DEVICE_IDS).toEqual(['X4', 'X3', 'Sticky', 'EegoA4'])
   for (const id of DEVICE_IDS) {
     expect(markup).toContain(`[${DEVICES[id].label}]`)
   }
   expect(markup).toContain('480 × 800')
   expect(markup).toContain('528 × 792')
+  expect(markup).toContain('552 × 768')
 })
 
 test('renders the target devices in one labelled dropdown', () => {
