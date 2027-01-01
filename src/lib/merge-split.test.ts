@@ -194,3 +194,33 @@ test('preserves complete raw pages with unset legacy payload-size fields', async
     expect(new Uint8Array((await parseXtcFile(data)).pageData[0])).toEqual(new Uint8Array(raw))
   }
 })
+
+test('rejects pages for different readers, in either order', async () => {
+  const x4 = await book('x4.xtc', [0, 0], false, undefined, 480, 800)
+  const x3 = await book('x3.xtc', [0], false, undefined, 528, 792)
+  await expect(mergeFiles([x4.file, x3.file], 'xtc', () => {})).rejects.toThrow('x3.xtc has 528x792 pages and the first file has 480x800')
+  await expect(mergeFiles([x3.file, x4.file], 'xtc', () => {})).rejects.toThrow('x4.xtc has 480x800 pages and the first file has 528x792')
+})
+
+test('names the damaged file of a merge', async () => {
+  const good = await book('good.xtc', [0, 0], false)
+  const bytes = new Uint8Array(await good.file.arrayBuffer())
+  for (const length of [10, 60, bytes.length - 1]) {
+    const damaged = new File([bytes.slice(0, length)], 'vol 7.xtc')
+    await expect(mergeFiles([good.file, damaged], 'xtc', () => {})).rejects.toThrow('vol 7.xtc is damaged')
+  }
+})
+
+test('names the damaged file of a split', async () => {
+  const good = await book('vol 7.xtch', [1, 2, 3])
+  const cut = (length: number) => new File([good.file.slice(0, length)], 'vol 7.xtch')
+  await expect(getPageCount(cut(30))).rejects.toThrow('vol 7.xtch is damaged')
+  await expect(splitFile(cut(good.file.size - 4), [{ start: 1, end: 3 }], 'xtc', () => {})).rejects.toThrow('vol 7.xtch is damaged')
+})
+
+test('cuts long titles and authors between characters', async () => {
+  const text = 'ữ'.repeat(60)
+  const { file } = await book('long.xtc', [0], false, { title: text, author: text, toc: [{ title: text, startPage: 1, endPage: 1 }] })
+  const { metadata } = await parseXtcFile(await file.arrayBuffer())
+  expect([metadata!.title, metadata!.author, metadata!.toc[0].title]).toEqual(['ữ'.repeat(42), 'ữ'.repeat(37), 'ữ'.repeat(26)])
+})

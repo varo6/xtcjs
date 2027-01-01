@@ -5,6 +5,7 @@ import { LinkedText } from './LinkedText'
 import { InfoNote } from './InfoNote'
 import { formatSize } from '../utils/format'
 import { normalizeUserErrorMessage } from '../lib/errors'
+import { acceptAttribute, acceptsFile, inputLabel } from '../lib/input-kinds'
 import { setPendingFiles, arrayBufferToFile } from '../lib/file-transfer'
 import {
   mergeFiles,
@@ -49,30 +50,26 @@ export function MergePage() {
   const [viewerPages, setViewerPages] = useState<string[]>([])
   const [typeError, setTypeError] = useState<string | null>(null)
 
-  // Split options
   const [splitMethod, setSplitMethod] = useState<SplitMethod>('ranges')
   const [rangesInput, setRangesInput] = useState('')
   const [partsCount, setPartsCount] = useState(2)
   const [totalPages, setTotalPages] = useState<number | null>(null)
 
-  // Reader output preserves the input bit depth; CBZ/PDF keep their type.
   const [xtcOutputFormat, setXtcOutputFormat] = useState<OutputFormat>('xtc')
   const [createChapters, setCreateChapters] = useState(false)
   const isReaderInput = detectedType === 'xtc' || detectedType === 'xtch'
   
-  // Determine actual output format based on input type
   const actualOutputFormat: OutputFormat = useMemo(() => {
     if (!detectedType) return 'cbz'
     if (detectedType === 'xtc' || detectedType === 'xtch') return xtcOutputFormat
     if (detectedType === 'pdf') return 'pdf'
-    return 'cbz' // CBZ input stays as CBZ
+    return 'cbz'
   }, [detectedType, xtcOutputFormat])
   const outputFormatLabel = actualOutputFormat === 'xtc' && detectedType === 'xtch'
     ? 'XTCH'
     : actualOutputFormat.toUpperCase()
   const canCreateChapters = mode === 'merge' && isReaderInput && actualOutputFormat === 'xtc'
 
-  // Calculate expected output count for split
   const expectedOutputCount = useMemo(() => {
     if (mode !== 'split' || totalPages === null) return 0
 
@@ -90,13 +87,12 @@ export function MergePage() {
 
   const handleFiles = useCallback(async (newFiles: File[]) => {
     if (mode === 'split') {
-      // Split mode: only accept one file
       const file = newFiles[0]
       if (!file) return
 
       const type = detectFileType(file)
       if (type === 'unknown') {
-        setTypeError('Unsupported file type. Use CBZ, PDF, XTC, or XTCH files.')
+        setTypeError(`Unsupported file type. Use ${inputLabel('merge')} files.`)
         return
       }
 
@@ -105,7 +101,6 @@ export function MergePage() {
       setTypeError(null)
       setResults([])
 
-      // Get page count for split
       try {
         const count = await getPageCount(file)
         setTotalPages(count)
@@ -113,7 +108,6 @@ export function MergePage() {
         setTypeError(err instanceof Error ? err.message : 'Failed to read file')
       }
     } else {
-      // Merge mode: accept multiple files of same type
       const allFiles = [...files, ...newFiles]
       const validation = validateSameType(allFiles)
 
@@ -131,11 +125,11 @@ export function MergePage() {
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
-    const droppedFiles = Array.from(e.dataTransfer.files).filter(f => detectFileType(f) !== 'unknown')
+    const droppedFiles = Array.from(e.dataTransfer.files).filter(f => acceptsFile('merge', f.name))
     if (droppedFiles.length > 0) {
       handleFiles(droppedFiles)
     } else {
-      setTypeError('Unsupported file type. Use CBZ, PDF, XTC, or XTCH files.')
+      setTypeError(`Unsupported file type. Use ${inputLabel('merge')} files.`)
     }
   }, [handleFiles])
 
@@ -187,7 +181,6 @@ export function MergePage() {
 
         setResults([{ ...result, selected: true }])
       } else {
-        // Split mode
         const file = files[0]
         let ranges: PageRange[]
 
@@ -269,8 +262,8 @@ export function MergePage() {
       arrayBufferToFile(r.data, r.name)
     )
     setPendingFiles(filesToTransfer)
-    navigate({ to: '/' })
-  }, [selectedResults, navigate])
+    navigate({ to: actualOutputFormat === 'pdf' ? '/pdf' : '/' })
+  }, [selectedResults, actualOutputFormat, navigate])
 
   const canProcess = mode === 'merge'
     ? files.length >= 2
@@ -280,7 +273,6 @@ export function MergePage() {
 
   return (
     <>
-      {/* Mode Toggle */}
       <section className="mode-toggle">
         <button
           type="button"
@@ -298,7 +290,6 @@ export function MergePage() {
         </button>
       </section>
 
-      {/* Dropzone */}
       <section className="dropzone-wrapper">
         <button
           type="button"
@@ -326,7 +317,7 @@ export function MergePage() {
                 {mode === 'merge' ? 'Drop files to merge' : 'Drop a file to split'}
               </span>
               <span className="dropzone-secondary">
-                CBZ, PDF, XTC, or XTCH {mode === 'merge' ? '(same type only)' : ''}
+                {inputLabel('merge')} {mode === 'merge' ? '(same type only)' : ''}
               </span>
             </div>
           </div>
@@ -334,7 +325,7 @@ export function MergePage() {
         <input
           id="merge-file-input"
           type="file"
-          accept=".cbz,.CBZ,.pdf,.PDF,.xtc,.XTC,.xtch,.XTCH"
+          accept={acceptAttribute('merge')}
           multiple={mode === 'merge'}
           aria-label={mode === 'merge' ? 'Choose files to merge' : 'Choose a file to split'}
           hidden
@@ -342,14 +333,12 @@ export function MergePage() {
         />
       </section>
 
-      {/* Type Error */}
       {typeError && (
         <div className="type-error">
           <p>{typeError}</p>
         </div>
       )}
 
-      {/* File List */}
       {files.length > 0 && (
         <section className="file-list">
           <div className="section-header">
@@ -376,7 +365,6 @@ export function MergePage() {
             ))}
           </div>
 
-          {/* Page info for split mode */}
           {mode === 'split' && totalPages !== null && (
             <div className="page-info">
               Total pages: <strong>{totalPages}</strong>
@@ -385,14 +373,12 @@ export function MergePage() {
         </section>
       )}
 
-      {/* Options Panel */}
       {files.length > 0 && (
         <aside className="options-panel">
           <div className="section-header">
             <h2>Options</h2>
           </div>
 
-          {/* Output format - only for native reader input */}
           {isReaderInput && (
             <div className="option">
               <label htmlFor="outputFormat">Output Format</label>
@@ -428,7 +414,6 @@ export function MergePage() {
             </div>
           )}
 
-          {/* Show output info for CBZ */}
           {detectedType === 'cbz' && (
             <div className="option">
               <span className="option-label">Output Format</span>
@@ -441,7 +426,6 @@ export function MergePage() {
             </div>
           )}
 
-          {/* Show output info for PDF */}
           {detectedType === 'pdf' && (
             <div className="option">
               <span className="option-label">Output Format</span>
@@ -496,7 +480,6 @@ export function MergePage() {
                 </div>
               )}
 
-              {/* Output count preview */}
               {expectedOutputCount > 0 && (
                 <div className="output-preview">
                   Will create <strong>{expectedOutputCount}</strong> {outputFormatLabel} file{expectedOutputCount !== 1 ? 's' : ''}
@@ -505,7 +488,6 @@ export function MergePage() {
             </>
           )}
 
-          {/* Merge output preview */}
           {mode === 'merge' && files.length >= 2 && (
             <div className="output-preview">
               Will create <strong>1</strong> {outputFormatLabel} file
@@ -514,7 +496,6 @@ export function MergePage() {
         </aside>
       )}
 
-      {/* Process Button */}
       {files.length > 0 && (
         <section className="action-section">
           <button
@@ -534,7 +515,6 @@ export function MergePage() {
         </section>
       )}
 
-      {/* Progress */}
       {isProcessing && (
         <section className="progress-section">
           <div className="progress-header">
@@ -555,7 +535,6 @@ export function MergePage() {
         </section>
       )}
 
-      {/* Results */}
       {results.length > 0 && !results.every(r => r.error) && (
         <section className="results-section">
           <div className="section-header">
@@ -617,7 +596,6 @@ export function MergePage() {
             ))}
           </div>
 
-          {/* Action buttons */}
           <div className="results-actions">
             {results.length > 1 && !results.some(r => r.error) && (
               <button
@@ -653,8 +631,7 @@ export function MergePage() {
         </section>
       )}
 
-      {/* Error-only results */}
-      {results.length > 0 && results.every(r => r.error) && (
+      {results.length > 0 && results.every((r): r is MergePageResult & { error: string } => Boolean(r.error)) && (
         <section className="results-section">
           <div className="section-header">
             <h2>Error</h2>
@@ -671,7 +648,6 @@ export function MergePage() {
         </section>
       )}
 
-      {/* Viewer */}
       <Viewer pages={viewerPages} onClose={() => setViewerPages([])} />
     </>
   )

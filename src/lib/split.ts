@@ -2,9 +2,9 @@
 
 import JSZip from 'jszip'
 import { buildXtc, buildXtcFromBuffers } from './xtc-format'
-import { decodeXtcPageToCanvas, getXtcPageCount, parseXtcFile } from './xtc-reader'
+import { decodeXtcPageToCanvas, getXtcPageCount } from './xtc-reader'
 import { sliceChapters } from './metadata/chapters'
-import { buildCbz, splitPdf, type OutputFormat, detectFileType } from './merge'
+import { buildCbz, damagedXtcFile, readXtcFile, splitPdf, type OutputFormat, detectFileType } from './merge'
 import { loadPdfDocument } from './pdfjs'
 import { TARGET_WIDTH, TARGET_HEIGHT } from './processing/canvas'
 import { mapWithConcurrency } from './concurrency'
@@ -105,7 +105,7 @@ export async function getPageCount(file: File): Promise<number> {
       return getPdfPageCount(file)
     case 'xtc':
     case 'xtch':
-      return getXtcPageCount(await file.slice(0, 56).arrayBuffer())
+      return getXtcPageCount(await file.slice(0, 56).arrayBuffer()).catch(() => { throw damagedXtcFile(file) })
     default:
       throw new Error('Unsupported file type')
   }
@@ -377,8 +377,7 @@ async function splitXtcFile(
   outputFormat: OutputFormat,
   onProgress: (progress: SplitProgress) => void
 ): Promise<SplitResult[]> {
-  const buffer = await file.arrayBuffer()
-  const parsed = await parseXtcFile(buffer)
+  const parsed = await readXtcFile(file)
 
   const baseName = file.name.replace(/\.xtch?$/i, '')
   const results: SplitResult[] = []

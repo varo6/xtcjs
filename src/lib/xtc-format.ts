@@ -30,7 +30,7 @@ const FLAG_HAS_METADATA_LOW = 0x00000100;
 const FLAG_HAS_CHAPTERS_LOW = 0x01000000;
 const FLAG_HAS_METADATA_HIGH = 0x00000001;
 
-function getXtgDimensions(xtgBlob: ArrayBuffer): { width: number; height: number } {
+export function getXtgDimensions(xtgBlob: ArrayBuffer): { width: number; height: number } {
   if (xtgBlob.byteLength < 8) {
     return { width: 480, height: 800 };
   }
@@ -39,6 +39,27 @@ function getXtgDimensions(xtgBlob: ArrayBuffer): { width: number; height: number
     width: view.getUint16(4, true),
     height: view.getUint16(6, true)
   };
+}
+
+function assertPageData(blob: ArrayBuffer, is2bit: boolean): void {
+  const bytes = new Uint8Array(blob);
+  if (blob.byteLength < 22 || bytes[0] !== 0x58 || bytes[1] !== 0x54 ||
+      bytes[2] !== (is2bit ? 0x48 : 0x47) || bytes[3] !== 0) {
+    throw new Error('Page format does not match the XTC/XTCH output bit depth');
+  }
+  const { width, height } = getXtgDimensions(blob);
+  const expectedSize = is2bit ? Math.ceil(height / 8) * width * 2 : Math.ceil(width / 8) * height;
+  if (!width || !height || blob.byteLength < 22 + expectedSize) {
+    throw new Error('Incomplete page data');
+  }
+}
+
+/** UTF-8 bytes of a text, cut to the field size without leaving half a character at the end. */
+function encodeField(text: string, maxBytes: number): Uint8Array {
+  const bytes = new TextEncoder().encode(text);
+  let length = Math.min(bytes.length, maxBytes);
+  while (length > 0 && (bytes[length] & 0xc0) === 0x80) length--;
+  return bytes.subarray(0, length);
 }
 
 /**
@@ -71,6 +92,7 @@ export async function buildXtcFromXtgPages(
   if ((options.metadata?.toc.length ?? 0) > 65535) {
     throw new Error('XTC/XTCH files support at most 65535 chapters');
   }
+  xtgBlobs.forEach(blob => assertPageData(blob, is2bit));
   const hasMetadata = options.metadata && (
     options.metadata.title ||
     options.metadata.author ||
@@ -102,18 +124,6 @@ export async function buildXtcFromXtgPages(
 
   let totalSize = dataOffset;
   for (const blob of xtgBlobs) {
-    const bytes = new Uint8Array(blob);
-    if (blob.byteLength < 22 || bytes[0] !== 0x58 || bytes[1] !== 0x54 ||
-        bytes[2] !== (is2bit ? 0x48 : 0x47) || bytes[3] !== 0) {
-      throw new Error('Page format does not match the XTC/XTCH output bit depth');
-    }
-    const pageView = new DataView(blob);
-    const width = pageView.getUint16(4, true);
-    const height = pageView.getUint16(6, true);
-    const expectedSize = is2bit ? Math.ceil(height / 8) * width * 2 : Math.ceil(width / 8) * height;
-    if (!width || !height || blob.byteLength < 22 + expectedSize) {
-      throw new Error('Incomplete page data');
-    }
     totalSize += blob.byteLength;
   }
 
@@ -200,22 +210,17 @@ function writeMetadata(
   offset: number,
   metadata: BookMetadata
 ): void {
-  const encoder = new TextEncoder();
   let currentOffset = offset;
 
   // Write title (128 bytes, null-terminated)
   if (metadata.title) {
-    const titleBytes = encoder.encode(metadata.title);
-    const titleLen = Math.min(titleBytes.length, TITLE_SIZE - 1);
-    uint8.set(titleBytes.subarray(0, titleLen), currentOffset);
+    uint8.set(encodeField(metadata.title, TITLE_SIZE - 1), currentOffset);
   }
   currentOffset += TITLE_SIZE;
 
   // Write author (112 bytes, null-terminated)
   if (metadata.author) {
-    const authorBytes = encoder.encode(metadata.author);
-    const authorLen = Math.min(authorBytes.length, AUTHOR_SIZE - 1);
-    uint8.set(authorBytes.subarray(0, authorLen), currentOffset);
+    uint8.set(encodeField(metadata.author, AUTHOR_SIZE - 1), currentOffset);
   }
   currentOffset += AUTHOR_SIZE;
 
@@ -254,15 +259,11 @@ function writeTocEntries(
   offset: number,
   toc: TocEntry[]
 ): void {
-  const encoder = new TextEncoder();
   let entryOffset = offset;
 
   for (const entry of toc) {
     // Title (80 bytes, null-terminated)
-    const titleBytes = encoder.encode(entry.title);
-    let titleLen = Math.min(titleBytes.length, TOC_TITLE_SIZE - 1);
-    while (titleLen > 0 && (titleBytes[titleLen] & 0xc0) === 0x80) titleLen--;
-    uint8.set(titleBytes.subarray(0, titleLen), entryOffset);
+    uint8.set(encodeField(entry.title, TOC_TITLE_SIZE - 1), entryOffset);
 
     // Start page (2 bytes, 1-indexed)
     view.setUint16(entryOffset + TOC_TITLE_SIZE, entry.startPage, true);

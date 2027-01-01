@@ -2,7 +2,7 @@
 
 import JSZip from 'jszip'
 import { PDFDocument } from 'pdf-lib'
-import { buildXtc, buildXtcFromBuffers } from './xtc-format'
+import { buildXtc, buildXtcFromBuffers, getXtgDimensions } from './xtc-format'
 import { decodeXtcPageToCanvas, parseXtcFile } from './xtc-reader'
 import { sliceChapters } from './metadata/chapters'
 import type { BookMetadata, TocEntry } from './metadata/types'
@@ -321,6 +321,17 @@ async function mergePdfFiles(
   }
 }
 
+export const damagedXtcFile = (file: File) => new Error(`${file.name} is damaged or is not an XTC/XTCH file`)
+
+/** Parses a reader file and names it in the error when it is cut short or is something else. */
+export async function readXtcFile(file: File) {
+  const parsed = await parseXtcFile(await file.arrayBuffer()).catch(() => null)
+  const isWhole = parsed?.pageData.every((page, i) => page.byteLength >= 22 && page.byteLength === parsed.entries[i].size)
+  if (!parsed || !isWhole) throw damagedXtcFile(file)
+  if (parsed.pageData.length === 0) throw new Error(`${file.name} contains no pages`)
+  return parsed
+}
+
 /**
  * Merge XTC files
  */
@@ -346,15 +357,21 @@ async function mergeXtcFiles(
         pageProgress: 0,
       })
 
-      const buffer = await file.arrayBuffer()
-      const parsed = await parseXtcFile(buffer)
+      const parsed = await readXtcFile(file)
       if (fileIdx === 0) {
         is2bit = parsed.header.is2bit
         metadata = parsed.metadata ?? { toc: [] }
       } else if (parsed.header.is2bit !== is2bit) {
         throw new Error('XTC and XTCH files must have the same bit depth to merge. Convert them to the same format first.')
       }
-      if (parsed.pageData.length === 0) throw new Error(`${file.name} contains no pages`)
+      // CrossPoint reads every page with the first page's width and height.
+      const size = getXtgDimensions(allXtgData[0] ?? parsed.pageData[0])
+      for (const page of parsed.pageData) {
+        const { width, height } = getXtgDimensions(page)
+        if (width !== size.width || height !== size.height) {
+          throw new Error(`${file.name} has ${width}x${height} pages and the first file has ${size.width}x${size.height}. Convert both for the same reader before merging.`)
+        }
+      }
       const offset = allXtgData.length
       const fileChapters = createChapters
         ? [{ title: file.name.replace(/\.xtch?$/i, '').trim() || `Chapter ${fileIdx + 1}`,
@@ -393,8 +410,7 @@ async function mergeXtcFiles(
         pageProgress: 0,
       })
 
-      const buffer = await file.arrayBuffer()
-      const parsed = await parseXtcFile(buffer)
+      const parsed = await readXtcFile(file)
       for (const page of parsed.pageData) {
         const canvas = decodeXtcPageToCanvas(page)
         images.push({
