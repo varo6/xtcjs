@@ -8,6 +8,7 @@ import { buildCbz, damagedXtcFile, readXtcFile, splitPdf, type OutputFormat, det
 import { closePdfDocument, loadPdfDocument } from './pdfjs'
 import { TARGET_WIDTH, TARGET_HEIGHT } from './processing/canvas'
 import { mapWithConcurrency } from './concurrency'
+import { acceptsFile } from './input-kinds'
 
 export interface PageRange {
   start: number
@@ -113,14 +114,12 @@ export async function getPageCount(file: File): Promise<number> {
 
 async function getCbzPageCount(file: File): Promise<number> {
   const zip = await JSZip.loadAsync(file)
-  const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp']
   let count = 0
 
   zip.forEach((relativePath: string, zipEntry: any) => {
     if (zipEntry.dir) return
     if (relativePath.toLowerCase().startsWith('__macos')) return
-    const ext = relativePath.toLowerCase().substring(relativePath.lastIndexOf('.'))
-    if (imageExtensions.includes(ext)) count++
+    if (acceptsFile('image', relativePath)) count++
   })
 
   return count
@@ -168,14 +167,12 @@ async function splitCbzFile(
   onProgress: (progress: SplitProgress) => void
 ): Promise<SplitResult[]> {
   const zip = await JSZip.loadAsync(file)
-  const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp']
   const imageFiles: Array<{ path: string; entry: any }> = []
 
   zip.forEach((relativePath: string, zipEntry: any) => {
     if (zipEntry.dir) return
     if (relativePath.toLowerCase().startsWith('__macos')) return
-    const ext = relativePath.toLowerCase().substring(relativePath.lastIndexOf('.'))
-    if (imageExtensions.includes(ext)) {
+    if (acceptsFile('image', relativePath)) {
       imageFiles.push({ path: relativePath, entry: zipEntry })
     }
   })

@@ -9,11 +9,10 @@ import type { BookMetadata, TocEntry } from './metadata/types'
 import { loadPdfDocument } from './pdfjs'
 import { TARGET_WIDTH, TARGET_HEIGHT } from './processing/canvas'
 import { mapWithConcurrency } from './concurrency'
+import { acceptsFile } from './input-kinds'
 
 export type FileType = 'cbz' | 'pdf' | 'xtc' | 'xtch' | 'unknown'
 export type OutputFormat = 'xtc' | 'cbz' | 'pdf'
-
-const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp'])
 
 export interface MergeResult {
   name: string
@@ -127,8 +126,7 @@ async function mergeCbzFiles(
       if (zipEntry.dir) return
       if (relativePath.toLowerCase().startsWith('__macos')) return
 
-      const ext = relativePath.toLowerCase().substring(relativePath.lastIndexOf('.'))
-      if (IMAGE_EXTENSIONS.has(ext)) {
+      if (acceptsFile('image', relativePath)) {
         imageFiles.push({ path: relativePath, entry: zipEntry })
       }
     })

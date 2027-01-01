@@ -1,5 +1,6 @@
 import unrarWasm from 'node-unrar-js/esm/js/unrar.wasm?url'
 import { extractPdfMetadata } from '../metadata/pdf-outline'
+import { acceptsFile } from '../input-kinds'
 import { parseComicInfo } from '../metadata/comicinfo'
 import { closePdfDocument, loadPdfDocument } from '../pdfjs'
 import type { BookMetadata } from '../metadata'
@@ -44,15 +45,25 @@ export const openBook: Record<FileType, (file: File, options: SourceOptions) => 
   video: openVideo,
 }
 
-const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp'])
-
 function isIgnored(path: string): boolean {
   return path.toLowerCase().startsWith('__macos')
 }
 
-function isPageImage(path: string): boolean {
-  const lower = path.toLowerCase()
-  return IMAGE_EXTENSIONS.has(lower.substring(lower.lastIndexOf('.')))
+const isPageImage = (path: string) => acceptsFile('image', path)
+
+/** Without native JPEG XL decoding every .jxl page would be left out of the book without a word. */
+async function requireJpegXl(images: Array<{ path: string; load: () => Promise<Blob> }>): Promise<void> {
+  const page = images.find(({ path }) => path.toLowerCase().endsWith('.jxl'))
+  if (!page) return
+  const image = new Image()
+  image.src = URL.createObjectURL(await page.load())
+  try {
+    await image.decode()
+  } catch {
+    throw new Error(`This browser cannot decode JPEG XL pages (${page.path}). Use Chrome 155, Firefox 158, Safari 17 or later.`)
+  } finally {
+    URL.revokeObjectURL(image.src)
+  }
 }
 
 function isComicInfo(path: string): boolean {
@@ -60,14 +71,15 @@ function isComicInfo(path: string): boolean {
   return lower === 'comicinfo.xml' || lower.endsWith('/comicinfo.xml')
 }
 
-function archiveBook(
+async function archiveBook(
   format: string,
   images: Array<{ path: string; load: () => Promise<Blob> }>,
   comicInfoXml: string | null
-): Book {
+): Promise<Book> {
   if (images.length === 0) {
     throw new Error(`No images found in ${format}`)
   }
+  await requireJpegXl(images)
 
   const metadata = comicInfoXml ? parseMetadataOrNone(() => parseComicInfo(comicInfoXml)) : NO_METADATA()
 
@@ -147,8 +159,10 @@ async function openPdf(file: File): Promise<Book> {
 }
 
 async function openImage(file: File): Promise<Book> {
+  const load = async () => file
+  await requireJpegXl([{ path: file.name, load }])
   return {
-    pages: [{ originalPage: 1, load: async () => file }],
+    pages: [{ originalPage: 1, load }],
     metadata: NO_METADATA(),
     hasCover: false,
     forceNoSplit: true,
