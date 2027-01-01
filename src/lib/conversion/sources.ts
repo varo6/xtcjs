@@ -3,7 +3,7 @@ import { createExtractorFromData } from 'node-unrar-js'
 import unrarWasm from 'node-unrar-js/esm/js/unrar.wasm?url'
 import { extractPdfMetadata } from '../metadata/pdf-outline'
 import { parseComicInfo } from '../metadata/comicinfo'
-import { loadPdfDocument } from '../pdfjs'
+import { closePdfDocument, loadPdfDocument } from '../pdfjs'
 import type { BookMetadata } from '../metadata'
 import type { ConversionOptions } from './types'
 
@@ -119,7 +119,7 @@ async function openCbr(file: File): Promise<Book> {
 }
 
 async function openPdf(file: File): Promise<Book> {
-  const pdf = await loadPdfDocument(await file.arrayBuffer())
+  const pdf = await loadPdfDocument(file)
 
   const metadata = await extractPdfMetadata(pdf).catch(NO_METADATA)
 
@@ -130,11 +130,12 @@ async function openPdf(file: File): Promise<Book> {
     canvas.width = viewport.width
     canvas.height = viewport.height
     await page.render({ canvas, viewport, background: 'rgb(255,255,255)' }).promise
+    page.cleanup() // pdf.js otherwise keeps every page's decoded images until the document is destroyed
     return canvas
   }
 
   const pages = Array.from({ length: pdf.numPages }, (_, i) => ({ originalPage: i + 1, load: () => render(i + 1) }))
-  return { pages, metadata, hasCover: true, forceNoSplit: false, close: () => pdf.destroy() }
+  return { pages, metadata, hasCover: true, forceNoSplit: false, close: () => closePdfDocument(pdf) }
 }
 
 async function openImage(file: File): Promise<Book> {

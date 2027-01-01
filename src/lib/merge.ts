@@ -254,8 +254,7 @@ async function mergePdfFiles(
       pageProgress: 0,
     })
 
-    const arrayBuffer = await file.arrayBuffer()
-    const pdf = await loadPdfDocument(arrayBuffer)
+    const pdf = await loadPdfDocument(file)
     const numPages = pdf.numPages
 
     for (let i = 1; i <= numPages; i++) {

@@ -1,6 +1,8 @@
 import { buildXtcFromXtgPages } from './xtc-format'
 import { PageMappingContext, adjustTocForMapping } from './page-mapping'
 import { ConvertWorkerPool, isWorkerPipelineSupported } from './conversion/worker-pool'
+// Inlined: a service worker update deletes the old worker file while this page is still open.
+import PageWorker from './workers/convert-page.worker?worker&inline'
 import { schedulePages } from './conversion/schedule-pages'
 import { convertPage, type ConvertedPage } from './conversion/render-page'
 import { openBook, type FileType, type SourceImage, type SourcePage } from './conversion/sources'
@@ -92,7 +94,7 @@ async function convertPages(
   let completed = 0
 
   const workerPoolSize = Math.min(calculateWorkerPoolSize(), totalPages)
-  const pool = isWorkerPipelineSupported() ? new ConvertWorkerPool(workerPoolSize) : null
+  const pool = isWorkerPipelineSupported() ? new ConvertWorkerPool(workerPoolSize, () => new PageWorker()) : null
 
   const finish = async (converted: ConvertedPage[], options: ConversionOptions): Promise<FinishedPage> => {
     const preview = converted[0]?.preview
