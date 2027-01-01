@@ -16,6 +16,8 @@ Works with XTEink X4, X4 Pro and X3, and with the Seeed Studio reTerminal Sticky
 [![Files converted](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.xtcjs.app%2Fapi%2Fstats&query=%24.totals.total&label=files%20converted&color=504941)](https://xtcjs.app)
 ![Monthly visitors](https://img.shields.io/badge/monthly%20visitors-19k+-504941?style=flat)
 [![CI](https://github.com/varo6/xtcjs/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/varo6/xtcjs/actions/workflows/ci.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
+![Bun](https://img.shields.io/badge/Bun-000000?style=flat&logo=bun&logoColor=white)
 [![License](https://img.shields.io/badge/license-MIT-504941?style=flat)](LICENSE)
 
 [Open the app](https://xtcjs.app) | [Quick start](#quick-start) | [Supported readers](#supported-readers) | [FAQ](#faq) | [Contributing](CONTRIBUTING.md) | [Blog](https://xtcjs.app/blog)
