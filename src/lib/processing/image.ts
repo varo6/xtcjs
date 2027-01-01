@@ -112,18 +112,22 @@ export function calculateOverlapSegments(
   }
 
   // Check if we need more segments (minimum 5% overlap)
-  while (shift / segmentHeight > 0.95 && numSegments < 10) {
+  while (shift / segmentHeight > 0.95 && numSegments < Math.max(10, height)) {
     numSegments++;
     shift = Math.floor(segmentHeight - (segmentHeight * numSegments - height) / (numSegments - 1));
   }
 
+  // Rounding the step down leaves the last segment up to numSegments - 2 rows taller. That is
+  // invisible up to ten segments, and keeping it there keeps their output; a strip needs the exact step.
+  const step = numSegments > 10 ? (height - segmentHeight) / (numSegments - 1) : shift;
   const segments = [];
   for (let i = 0; i < numSegments; i++) {
+    const y = Math.round(step * i);
     segments.push({
       x: 0,
-      y: shift * i,
+      y,
       w: width,
-      h: i === numSegments - 1 ? height - shift * i : segmentHeight
+      h: i === numSegments - 1 ? height - y : segmentHeight
     });
   }
 
