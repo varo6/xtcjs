@@ -407,7 +407,8 @@ export async function buildCbz(images: { name: string; blob: Blob }[]): Promise<
     zip.file(img.name, img.blob)
   }
 
-  return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })
+  // The pages are PNG or JPEG files, which deflate does not make smaller.
+  return zip.generateAsync({ type: 'arraybuffer', compression: 'STORE' })
 }
 
 /**

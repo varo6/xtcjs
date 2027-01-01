@@ -372,6 +372,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
       const zipBlob = await zip.generateAsync({
         type: 'blob',
         compression: 'DEFLATE',
+        compressionOptions: { level: 1 }, // over twice as fast as the default for about 5% more bytes
       })
       const archiveName = `xtcjs-conversions-${formatZipTimestamp(new Date())}.zip`
       const url = URL.createObjectURL(zipBlob)
