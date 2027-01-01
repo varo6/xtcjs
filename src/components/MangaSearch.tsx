@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback, useEffectEvent } from 'react'
-import axios from 'axios'
 import { API_BASE } from '../lib/api'
 import '../styles/manga-search.css'
 
@@ -16,7 +15,12 @@ interface NyaaResult {
 }
 
 function trackTorrentClick() {
-  axios.post(`${API_BASE}/stats/conversion`, { type: 'torrent' }).catch(() => {})
+  fetch(`${API_BASE}/stats/conversion`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'torrent' }),
+    keepalive: true,
+  }).catch(() => {})
 }
 
 export function MangaSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -45,9 +49,9 @@ export function MangaSearch({ open, onClose }: { open: boolean; onClose: () => v
     setLoading(true)
     setError('')
     try {
-      const { data } = await axios.get(`${API_BASE}/nyaa`, {
-        params: { q },
-      })
+      const response = await fetch(`${API_BASE}/nyaa?q=${encodeURIComponent(q)}`)
+      if (!response.ok) throw new Error(`Search failed: ${response.status}`)
+      const data = await response.json()
       if (!Array.isArray(data)) throw new Error('Invalid response')
       setResults(data)
     } catch {

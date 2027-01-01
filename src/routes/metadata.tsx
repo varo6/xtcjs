@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Dropzone } from '../components/Dropzone'
 import { Viewer } from '../components/Viewer'
 import { parseXtcFile, type ParsedXtc, extractXtcPages } from '../lib/xtc-reader'
-import { buildXtcFromBuffers } from '../lib/xtc-format'
+import { buildXtcFromXtgPages } from '../lib/xtc-format'
 import type { BookMetadata, TocEntry } from '../lib/metadata'
 
 export const Route = createFileRoute('/metadata')({
@@ -84,7 +84,7 @@ function MetadataEditor() {
 
     setIsProcessing(true)
     try {
-      const repacked = await buildXtcFromBuffers(parsed.pageData, {
+      const blob = await buildXtcFromXtgPages(parsed.pageData, {
         metadata,
         is2bit: parsed.header.is2bit,
       })
@@ -93,7 +93,6 @@ function MetadataEditor() {
       const baseName = file.name.replace(/\.[^/.]+$/, '')
       const outputName = `${baseName}_edited${extension}`
 
-      const blob = new Blob([repacked], { type: 'application/octet-stream' })
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url

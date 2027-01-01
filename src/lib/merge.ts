@@ -258,8 +258,7 @@ async function mergePdfFiles(
       pageProgress: 0,
     })
 
-    const arrayBuffer = await file.arrayBuffer()
-    const pdf = await loadPdfDocument(arrayBuffer)
+    const pdf = await loadPdfDocument(file)
     const numPages = pdf.numPages
 
     for (let i = 1; i <= numPages; i++) {
@@ -448,7 +447,8 @@ export async function buildCbz(images: { name: string; blob: Blob }[]): Promise<
     zip.file(img.name, img.blob)
   }
 
-  return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })
+  // The pages are PNG or JPEG files, which deflate does not make smaller.
+  return zip.generateAsync({ type: 'arraybuffer', compression: 'STORE' })
 }
 
 /**

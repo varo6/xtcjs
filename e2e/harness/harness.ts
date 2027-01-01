@@ -33,7 +33,7 @@ async function convert(
   try {
     const result = await convertToXtc(file, type, options, () => {})
     return {
-      data: new Uint8Array(result.data!),
+      data: new Uint8Array(await result.data!.arrayBuffer()),
       pageCount: result.pageCount!,
       workersCreated: workersCreated - workersBefore,
     }

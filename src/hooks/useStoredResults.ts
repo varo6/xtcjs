@@ -36,7 +36,8 @@ function memoryResult(sessionId: string, result: ConversionResult): StoredResult
   }
 }
 
-function isMemoryResult(result: Pick<StoredResult, 'id'>): boolean {
+/** True when the browser refused to store the file, so it is lost when the page closes. */
+export function isMemoryResult(result: Pick<StoredResult, 'id'>): boolean {
   return result.id.startsWith(MEMORY_ID_PREFIX)
 }
 
@@ -70,7 +71,7 @@ interface UseStoredResultsReturn {
   removeResult: (result: StoredResult) => Promise<boolean>
   downloadResult: (result: StoredResult) => Promise<void>
   getPreviewImages: (result: StoredResult) => Promise<string[]>
-  getResultData: (result: StoredResult) => Promise<ArrayBuffer | null>
+  getResultData: (result: StoredResult) => Promise<Blob | null>
 }
 
 export function useStoredResults(): UseStoredResultsReturn {
@@ -78,6 +79,8 @@ export function useStoredResults(): UseStoredResultsReturn {
   const [recoveredResults, setRecoveredResults] = useState<StoredResult[]>([])
   const [isStorageEnabled, setIsStorageEnabled] = useState(false)
   const sessionIdRef = useRef<string>('')
+  // Files that could not be stored, e.g. in Safari private windows, which reject Blobs in IndexedDB.
+  const memoryDataRef = useRef(new Map<string, ConversionResult>())
 
   useEffect(() => {
     const init = async () => {
@@ -112,6 +115,7 @@ export function useStoredResults(): UseStoredResultsReturn {
   const addResult = useCallback(async (result: ConversionResult): Promise<StoredResult | null> => {
     if (!isStorageEnabled || !sessionIdRef.current) {
       const ref = memoryResult('in-memory', result)
+      memoryDataRef.current.set(ref.id, result)
       setResults(prev => [...prev, ref])
       return ref
     }
@@ -123,6 +127,7 @@ export function useStoredResults(): UseStoredResultsReturn {
     } catch (err) {
       console.error('Failed to store conversion:', err)
       const ref = memoryResult(sessionIdRef.current, result)
+      memoryDataRef.current.set(ref.id, result)
       setResults(prev => [...prev, ref])
       return ref
     }
@@ -136,6 +141,7 @@ export function useStoredResults(): UseStoredResultsReturn {
         console.error('Failed to clear session:', err)
       }
     }
+    memoryDataRef.current.clear()
     setResults([])
   }, [isStorageEnabled])
 
@@ -147,6 +153,7 @@ export function useStoredResults(): UseStoredResultsReturn {
         console.error('Failed to clear all:', err)
       }
     }
+    memoryDataRef.current.clear()
     setResults([])
     setRecoveredResults([])
   }, [isStorageEnabled])
@@ -161,6 +168,7 @@ export function useStoredResults(): UseStoredResultsReturn {
       return false
     }
 
+    memoryDataRef.current.delete(result.id)
     setResults((prev) => withoutStoredResult(prev, result.id))
     setRecoveredResults((prev) => withoutStoredResult(prev, result.id))
     return true
@@ -170,13 +178,12 @@ export function useStoredResults(): UseStoredResultsReturn {
     if (result.error) return
 
     try {
-      const data = await getConversionData(result.id)
-      if (!data || data.byteLength === 0) {
+      const data = memoryDataRef.current.get(result.id)?.data ?? await getConversionData(result.id)
+      if (!data || data.size === 0) {
         throw new Error('File data not found')
       }
 
-      const blob = new Blob([data], { type: 'application/octet-stream' })
-      const url = URL.createObjectURL(blob)
+      const url = URL.createObjectURL(data)
       const a = document.createElement('a')
       a.href = url
       a.download = result.name
@@ -192,7 +199,7 @@ export function useStoredResults(): UseStoredResultsReturn {
 
   const getPreviewImages = useCallback(async (result: StoredResult): Promise<string[]> => {
     try {
-      const images = await getConversionPreviews(result.id)
+      const images = memoryDataRef.current.get(result.id)?.pageImages ?? await getConversionPreviews(result.id)
       return images || []
     } catch (err) {
       console.error('Failed to get previews:', err)
@@ -200,10 +207,10 @@ export function useStoredResults(): UseStoredResultsReturn {
     }
   }, [])
 
-  const getResultData = useCallback(async (result: StoredResult): Promise<ArrayBuffer | null> => {
+  const getResultData = useCallback(async (result: StoredResult): Promise<Blob | null> => {
     if (result.error) return null
     try {
-      return await getConversionData(result.id)
+      return memoryDataRef.current.get(result.id)?.data ?? await getConversionData(result.id)
     } catch (err) {
       console.error('Failed to get conversion data:', err)
       return null

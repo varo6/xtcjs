@@ -1,9 +1,7 @@
-import JSZip from 'jszip'
-import { createExtractorFromData } from 'node-unrar-js'
 import unrarWasm from 'node-unrar-js/esm/js/unrar.wasm?url'
 import { extractPdfMetadata } from '../metadata/pdf-outline'
 import { parseComicInfo } from '../metadata/comicinfo'
-import { loadPdfDocument } from '../pdfjs'
+import { closePdfDocument, loadPdfDocument } from '../pdfjs'
 import type { BookMetadata } from '../metadata'
 import type { ConversionOptions } from './types'
 
@@ -28,6 +26,15 @@ export interface Book {
 }
 
 type SourceOptions = Pick<ConversionOptions, 'videoFps'>
+
+const loadJsZip = () => import('jszip')
+const loadUnrar = () => import('node-unrar-js')
+
+/** Fetches the archive readers ahead of the first conversion, without holding up the page's first render. */
+export function preloadArchiveReaders(): void {
+  loadJsZip().catch(() => {})
+  loadUnrar().catch(() => {})
+}
 
 export const openBook: Record<FileType, (file: File, options: SourceOptions) => Promise<Book>> = {
   cbz: openCbz,
@@ -81,6 +88,7 @@ function parseMetadataOrNone(parse: () => BookMetadata): BookMetadata {
 }
 
 async function openCbz(file: File): Promise<Book> {
+  const { default: JSZip } = await loadJsZip()
   const zip = await JSZip.loadAsync(file)
   const entries = zip.filter((path, entry) => !entry.dir && !isIgnored(path))
   const images = entries
@@ -99,7 +107,7 @@ async function loadUnrarWasm(): Promise<ArrayBuffer> {
 }
 
 async function openCbr(file: File): Promise<Book> {
-  const [wasmBinary, data] = await Promise.all([loadUnrarWasm(), file.arrayBuffer()])
+  const [{ createExtractorFromData }, wasmBinary, data] = await Promise.all([loadUnrar(), loadUnrarWasm(), file.arrayBuffer()])
   const extractor = await createExtractorFromData({ data, wasmBinary })
   const images: Array<{ path: string; load: () => Promise<Blob> }> = []
   let comicInfoXml: string | null = null
@@ -119,7 +127,7 @@ async function openCbr(file: File): Promise<Book> {
 }
 
 async function openPdf(file: File): Promise<Book> {
-  const pdf = await loadPdfDocument(await file.arrayBuffer())
+  const pdf = await loadPdfDocument(file)
 
   const metadata = await extractPdfMetadata(pdf).catch(NO_METADATA)
 
@@ -130,11 +138,12 @@ async function openPdf(file: File): Promise<Book> {
     canvas.width = viewport.width
     canvas.height = viewport.height
     await page.render({ canvas, viewport, background: 'rgb(255,255,255)' }).promise
+    page.cleanup() // pdf.js otherwise keeps every page's decoded images until the document is destroyed
     return canvas
   }
 
   const pages = Array.from({ length: pdf.numPages }, (_, i) => ({ originalPage: i + 1, load: () => render(i + 1) }))
-  return { pages, metadata, hasCover: true, forceNoSplit: false, close: () => pdf.destroy() }
+  return { pages, metadata, hasCover: true, forceNoSplit: false, close: () => closePdfDocument(pdf) }
 }
 
 async function openImage(file: File): Promise<Book> {

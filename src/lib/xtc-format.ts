@@ -73,16 +73,17 @@ export async function buildXtc(
     imageDataToXtg(page.canvas.getContext('2d')!.getImageData(0, 0, page.canvas.width, page.canvas.height))
   );
 
-  return buildXtcFromXtgPages(xtgBlobs, options);
+  return (await buildXtcFromXtgPages(xtgBlobs, options)).arrayBuffer();
 }
 
 /**
- * Build XTC file from pre-encoded XTG page blobs.
+ * Build XTC file from pre-encoded XTG or XTH page buffers. A Blob of parts, because a
+ * long 2-bit book does not fit in one more contiguous ArrayBuffer on many devices.
  */
 export async function buildXtcFromXtgPages(
   xtgBlobs: ArrayBuffer[],
   options: XtcBuildOptions = {}
-): Promise<ArrayBuffer> {
+): Promise<Blob> {
 
   const is2bit = options.is2bit || false;
   const pageCount = xtgBlobs.length;
@@ -122,12 +123,7 @@ export async function buildXtcFromXtgPages(
   const indexOffset = headerSize + metadataSize;
   const dataOffset = indexOffset + (pageCount * INDEX_ENTRY_SIZE);
 
-  let totalSize = dataOffset;
-  for (const blob of xtgBlobs) {
-    totalSize += blob.byteLength;
-  }
-
-  const buffer = new ArrayBuffer(totalSize);
+  const buffer = new ArrayBuffer(dataOffset);
   const view = new DataView(buffer);
   const uint8 = new Uint8Array(buffer);
 
@@ -180,25 +176,15 @@ export async function buildXtcFromXtgPages(
     relOffset += blob.byteLength;
   }
 
-  // Write page data
-  let writeOffset = dataOffset;
-  for (const blob of xtgBlobs) {
-    uint8.set(new Uint8Array(blob), writeOffset);
-    writeOffset += blob.byteLength;
-  }
-
-  return buffer;
+  return new Blob([buffer, ...xtgBlobs], { type: 'application/octet-stream' });
 }
 
-/**
- * Build XTC file directly from pre-encoded page buffers (XTG or XTH).
- * Used by metadata editing to preserve page payloads without re-encoding.
- */
+/** The same file as one ArrayBuffer, for merge and split. */
 export async function buildXtcFromBuffers(
   pageBlobs: ArrayBuffer[],
   options: XtcBuildOptions = {}
 ): Promise<ArrayBuffer> {
-  return buildXtcFromXtgPages(pageBlobs, options);
+  return (await buildXtcFromXtgPages(pageBlobs, options)).arrayBuffer();
 }
 
 /**
