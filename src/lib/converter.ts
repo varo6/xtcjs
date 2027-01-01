@@ -60,7 +60,7 @@ export async function convertToXtc(
     return {
       name: getOutputName(file.name, options.is2bit),
       data: xtcData,
-      size: xtcData.byteLength,
+      size: xtcData.size,
       pageCount: encodedPages.length,
       pageImages: finished.flatMap((page) => page.previewForStorage ?? []).slice(0, MAX_STORED_PREVIEWS),
       previewMode: 'sparse'

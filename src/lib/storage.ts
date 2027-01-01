@@ -7,7 +7,8 @@ export interface StoredConversion {
   id: string
   sessionId: string
   name: string
-  data: ArrayBuffer
+  /** A Blob, so listing stored results with getAll() does not read the files. */
+  data: Blob
   size: number
   pageCount: number
   pageImages: string[]
@@ -72,7 +73,7 @@ export async function storeConversion(
   sessionId: string,
   conversion: {
     name: string
-    data?: ArrayBuffer
+    data?: Blob
     size?: number
     pageCount?: number
     pageImages?: string[]
@@ -86,7 +87,7 @@ export async function storeConversion(
     id: generateId(),
     sessionId,
     name: conversion.name,
-    data: conversion.data || new ArrayBuffer(0),
+    data: conversion.data || new Blob(),
     size: conversion.size || 0,
     pageCount: conversion.pageCount || 0,
     pageImages: conversion.pageImages || [],
@@ -96,17 +97,21 @@ export async function storeConversion(
     status: conversion.error ? 'error' : 'complete',
   }
 
-  return new Promise((resolve, reject) => {
+  const add = (stored: Omit<StoredConversion, 'data'> & { data: Blob | ArrayBuffer }) => new Promise<void>((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, 'readwrite')
-    const store = transaction.objectStore(STORE_NAME)
-    const request = store.add(record)
-
-    request.onerror = () => reject(new Error('Failed to store conversion'))
-    request.onsuccess = () => {
-      const { data, pageImages, ...ref } = record
-      resolve(ref)
-    }
+    transaction.objectStore(STORE_NAME).add(stored)
+    // A full disk aborts the transaction after the add request has succeeded.
+    transaction.onabort = () => reject(transaction.error ?? new Error('Failed to store conversion'))
+    transaction.oncomplete = () => resolve()
   })
+
+  await add(record).catch(async (error) => {
+    if (error?.name === 'QuotaExceededError') throw error
+    // Safari private windows reject Blobs in IndexedDB but accept an ArrayBuffer.
+    await add({ ...record, data: await record.data.arrayBuffer() })
+  })
+  const { data, pageImages, ...ref } = record
+  return ref
 }
 
 async function getConversion(id: string): Promise<StoredConversion | null> {
@@ -122,9 +127,10 @@ async function getConversion(id: string): Promise<StoredConversion | null> {
   })
 }
 
-export async function getConversionData(id: string): Promise<ArrayBuffer | null> {
+export async function getConversionData(id: string): Promise<Blob | null> {
   const record = await getConversion(id)
-  return record?.data || null
+  // Records written before this version hold an ArrayBuffer and expire within EXPIRATION_MS.
+  return record && new Blob([record.data], { type: 'application/octet-stream' })
 }
 
 export async function getConversionPreviews(id: string): Promise<string[] | null> {

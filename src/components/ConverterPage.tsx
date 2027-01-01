@@ -291,7 +291,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
       }
 
       const data = await getResultData(result)
-      if (!data || data.byteLength === 0) {
+      if (!data || data.size === 0) {
         setPreviewError('Preview data is not available for this file.')
         return
       }
@@ -299,7 +299,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
       const decodeLimit = result.pageCount > MAX_FALLBACK_PREVIEW_PAGES
         ? MAX_FALLBACK_PREVIEW_PAGES
         : undefined
-      const canvases = await extractXtcPages(data, decodeLimit)
+      const canvases = await extractXtcPages(await data.arrayBuffer(), decodeLimit)
       const decodedImages = canvases.map((canvas) => canvas.toDataURL('image/png'))
       previewCache.set(result.id, decodedImages)
       setViewerPages(decodedImages)
@@ -354,7 +354,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
       )
 
       for (const { result, data } of resultData) {
-        if (!data || data.byteLength === 0) {
+        if (!data || data.size === 0) {
           console.warn(`Skipping ${result.name}: no data found`)
           continue
         }
