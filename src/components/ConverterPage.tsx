@@ -5,8 +5,8 @@ import { Options } from './Options'
 import { Progress } from './Progress'
 import { Results } from './Results'
 import { Viewer } from './Viewer'
-import JSZip from 'jszip'
 import { convertToXtc } from '../lib/converter'
+import { preloadArchiveReaders } from '../lib/conversion/sources'
 import type { ConversionOptions } from '../lib/conversion/types'
 import { recordConversion } from '../lib/api'
 import { consumePendingFiles } from '../lib/file-transfer'
@@ -110,6 +110,10 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
         clearTimeout(noticeTimer)
       }
     }
+  }, [fileType])
+
+  useEffect(() => {
+    if (fileType === 'cbz') preloadArchiveReaders()
   }, [fileType])
 
   const [isConverting, setIsConverting] = useState(false)
@@ -342,6 +346,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
     setIsDownloadAllLoading(true)
 
     try {
+      const { default: JSZip } = await import('jszip')
       const zip = new JSZip()
       const usedNames = new Set<string>()
       let addedCount = 0
