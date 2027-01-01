@@ -50,7 +50,6 @@ export async function convertToXtc(
     if (encodedPages.length === 0) {
       throw new Error('Failed to decode any page')
     }
-    encodedPages.sort((a, b) => a.name.localeCompare(b.name))
 
     const metadata = book.metadata
     if (metadata.toc.length > 0) {
