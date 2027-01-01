@@ -19,6 +19,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogIntroducingStickyRouteImport } from './routes/blog.introducing-sticky'
+import { Route as BlogFeaturesYouAskedForRouteImport } from './routes/blog.features-you-asked-for'
 
 const VideoRoute = VideoRouteImport.update({
   id: '/video',
@@ -70,6 +71,11 @@ const BlogIntroducingStickyRoute = BlogIntroducingStickyRouteImport.update({
   path: '/blog/introducing-sticky',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogFeaturesYouAskedForRoute = BlogFeaturesYouAskedForRouteImport.update({
+  id: '/blog/features-you-asked-for',
+  path: '/blog/features-you-asked-for',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -80,6 +86,7 @@ export interface FileRoutesByFullPath {
   '/metadata': typeof MetadataRoute
   '/pdf': typeof PdfRoute
   '/video': typeof VideoRoute
+  '/blog/features-you-asked-for': typeof BlogFeaturesYouAskedForRoute
   '/blog/introducing-sticky': typeof BlogIntroducingStickyRoute
   '/blog/': typeof BlogIndexRoute
 }
@@ -92,6 +99,7 @@ export interface FileRoutesByTo {
   '/metadata': typeof MetadataRoute
   '/pdf': typeof PdfRoute
   '/video': typeof VideoRoute
+  '/blog/features-you-asked-for': typeof BlogFeaturesYouAskedForRoute
   '/blog/introducing-sticky': typeof BlogIntroducingStickyRoute
   '/blog': typeof BlogIndexRoute
 }
@@ -105,6 +113,7 @@ export interface FileRoutesById {
   '/metadata': typeof MetadataRoute
   '/pdf': typeof PdfRoute
   '/video': typeof VideoRoute
+  '/blog/features-you-asked-for': typeof BlogFeaturesYouAskedForRoute
   '/blog/introducing-sticky': typeof BlogIntroducingStickyRoute
   '/blog/': typeof BlogIndexRoute
 }
@@ -119,6 +128,7 @@ export interface FileRouteTypes {
     | '/metadata'
     | '/pdf'
     | '/video'
+    | '/blog/features-you-asked-for'
     | '/blog/introducing-sticky'
     | '/blog/'
   fileRoutesByTo: FileRoutesByTo
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
     | '/metadata'
     | '/pdf'
     | '/video'
+    | '/blog/features-you-asked-for'
     | '/blog/introducing-sticky'
     | '/blog'
   id:
@@ -143,6 +154,7 @@ export interface FileRouteTypes {
     | '/metadata'
     | '/pdf'
     | '/video'
+    | '/blog/features-you-asked-for'
     | '/blog/introducing-sticky'
     | '/blog/'
   fileRoutesById: FileRoutesById
@@ -156,6 +168,7 @@ export interface RootRouteChildren {
   MetadataRoute: typeof MetadataRoute
   PdfRoute: typeof PdfRoute
   VideoRoute: typeof VideoRoute
+  BlogFeaturesYouAskedForRoute: typeof BlogFeaturesYouAskedForRoute
   BlogIntroducingStickyRoute: typeof BlogIntroducingStickyRoute
   BlogIndexRoute: typeof BlogIndexRoute
 }
@@ -232,6 +245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogIntroducingStickyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/features-you-asked-for': {
+      id: '/blog/features-you-asked-for'
+      path: '/blog/features-you-asked-for'
+      fullPath: '/blog/features-you-asked-for'
+      preLoaderRoute: typeof BlogFeaturesYouAskedForRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -244,6 +264,7 @@ const rootRouteChildren: RootRouteChildren = {
   MetadataRoute: MetadataRoute,
   PdfRoute: PdfRoute,
   VideoRoute: VideoRoute,
+  BlogFeaturesYouAskedForRoute: BlogFeaturesYouAskedForRoute,
   BlogIntroducingStickyRoute: BlogIntroducingStickyRoute,
   BlogIndexRoute: BlogIndexRoute,
 }

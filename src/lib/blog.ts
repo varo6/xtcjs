@@ -1,5 +1,15 @@
 export const blogPosts = [
   {
+    slug: 'features-you-asked-for',
+    cover: 'requests',
+    to: '/blog/features-you-asked-for' as const,
+    title: 'Features you asked for',
+    category: 'Community update',
+    author: 'The XTC.js team',
+    readingTime: '3 min read',
+    excerpt: 'Merging XTCH files, JPEG XL pages and other changes that started as an issue on GitHub, and how to ask for the next one.',
+  },
+  {
     slug: 'introducing-sticky',
     cover: 'sticky',
     to: '/blog/introducing-sticky' as const,
@@ -11,4 +21,4 @@ export const blogPosts = [
   },
 ]
 
-export const stickyPost = blogPosts[0]
+export const [requestsPost, stickyPost] = blogPosts
