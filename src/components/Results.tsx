@@ -1,5 +1,5 @@
 import { formatSize } from '../utils/format'
-import type { StoredResult } from '../hooks/useStoredResults'
+import { isMemoryResult, type StoredResult } from '../hooks/useStoredResults'
 import { LinkedText } from './LinkedText'
 
 interface ResultsProps {
@@ -73,6 +73,9 @@ export function Results({
                 <div className="info">
                   {result.pageCount} pages &middot; {formatSize(result.size || 0)}
                 </div>
+              )}
+              {!result.error && isMemoryResult(result) && (
+                <div className="info">Not saved in this browser. Download it before you leave this page.</div>
               )}
             </div>
             <div className="result-actions">
