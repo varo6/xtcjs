@@ -8,66 +8,56 @@ interface ContentBounds {
 }
 
 /**
- * Convert image to grayscale using luminosity method
+ * Stretch the contrast by `contrast` (0 leaves it alone) and convert to grayscale
+ * with the luminosity method, in a single read and write of the canvas.
  */
 export function toGrayscale(
   ctx: CanvasRenderingContext2D,
   width: number,
-  height: number
+  height: number,
+  contrast = 0
 ): void {
   const imageData = ctx.getImageData(0, 0, width, height);
   const data = imageData.data;
+  const stretch = contrast > 0 ? contrastLut(data, contrast) : null;
 
   for (let i = 0; i < data.length; i += 4) {
+    let r = data[i];
+    let g = data[i + 1];
+    let b = data[i + 2];
+    if (stretch) {
+      r = stretch[r];
+      g = stretch[g];
+      b = stretch[b];
+    }
     // Luminosity method - preserves perceived brightness
-    const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-    data[i] = data[i + 1] = data[i + 2] = gray;
+    data[i] = data[i + 1] = data[i + 2] = 0.299 * r + 0.587 * g + 0.114 * b;
   }
 
   ctx.putImageData(imageData, 0, 0);
 }
 
-/**
- * Apply contrast boost to improve manga readability
- */
-export function applyContrast(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  level: number
-): void {
-  const blackCutoff = 3 * level;
-  const whiteCutoff = 3 + 9 * level;
-
-  const imageData = ctx.getImageData(0, 0, width, height);
-  const data = imageData.data;
-
-  // Build histogram
-  const histogram = new Array(256).fill(0);
+/** Maps each channel value to its value after the contrast stretch, or null if there is nothing to stretch. */
+function contrastLut(data: Uint8ClampedArray, level: number): Uint8ClampedArray | null {
+  const histogram = new Uint32Array(256);
   for (let i = 0; i < data.length; i += 4) {
-    const gray = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
-    histogram[gray]++;
+    histogram[Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2])]++;
   }
 
-  // Find cutoff points
-  const totalPixels = width * height;
-  const blackThreshold = totalPixels * blackCutoff / 100;
-  const whiteThreshold = totalPixels * whiteCutoff / 100;
+  const totalPixels = data.length / 4;
+  const blackThreshold = totalPixels * (3 * level) / 100;
+  const whiteThreshold = totalPixels * (3 + 9 * level) / 100;
 
   let blackPoint = 0;
   let whitePoint = 255;
-  let count = 0;
-
-  for (let i = 0; i < 256; i++) {
+  for (let i = 0, count = 0; i < 256; i++) {
     count += histogram[i];
     if (count >= blackThreshold) {
       blackPoint = i;
       break;
     }
   }
-
-  count = 0;
-  for (let i = 255; i >= 0; i--) {
+  for (let i = 255, count = 0; i >= 0; i--) {
     count += histogram[i];
     if (count >= whiteThreshold) {
       whitePoint = i;
@@ -75,19 +65,9 @@ export function applyContrast(
     }
   }
 
-  // Apply contrast stretch
   const range = whitePoint - blackPoint;
-  if (range > 0) {
-    for (let i = 0; i < data.length; i += 4) {
-      for (let c = 0; c < 3; c++) {
-        let val = data[i + c];
-        val = Math.max(0, Math.min(255, ((val - blackPoint) / range) * 255));
-        data[i + c] = val;
-      }
-    }
-  }
-
-  ctx.putImageData(imageData, 0, 0);
+  if (range <= 0) return null;
+  return Uint8ClampedArray.from({ length: 256 }, (_, value) => ((value - blackPoint) / range) * 255);
 }
 
 /**
