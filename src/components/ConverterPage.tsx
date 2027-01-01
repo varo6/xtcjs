@@ -5,8 +5,8 @@ import { Options } from './Options'
 import { Progress } from './Progress'
 import { Results } from './Results'
 import { Viewer } from './Viewer'
-import JSZip from 'jszip'
 import { convertToXtc } from '../lib/converter'
+import { preloadArchiveReaders } from '../lib/conversion/sources'
 import type { ConversionOptions } from '../lib/conversion/types'
 import { recordConversion } from '../lib/api'
 import { consumePendingFiles } from '../lib/file-transfer'
@@ -33,6 +33,10 @@ interface ViewerState {
 
 const MAX_FALLBACK_PREVIEW_PAGES = 200
 const PROGRESS_UPDATE_INTERVAL_MS = 120
+
+// A conversion keeps running when its page is left. Starting another one stops it
+// at its next finished page, so their worker pools do not pile up.
+let latestRun = 0
 
 function formatZipTimestamp(date: Date): string {
   const year = date.getFullYear()
@@ -115,6 +119,10 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
         clearTimeout(noticeTimer)
       }
     }
+  }, [fileType])
+
+  useEffect(() => {
+    if (fileType === 'cbz') preloadArchiveReaders()
   }, [fileType])
 
   const [isConverting, setIsConverting] = useState(false)
@@ -211,6 +219,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
   const handleConvert = useCallback(async () => {
     if (selectedFiles.length === 0) return
 
+    const run = ++latestRun
     setIsConverting(true)
     await clearSession()
     setPreviewError(null)
@@ -237,6 +246,8 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
           actualFileType = 'video'
         }
         const result = await convertToXtc(file, actualFileType, options, (pageProgress, preview) => {
+          // Throwing stops the scheduler, which terminates the page workers.
+          if (run !== latestRun) throw new Error('Replaced by a newer conversion')
           pendingProgressRef.current = (i + pageProgress) / selectedFiles.length
           if (preview) {
             pendingPreviewRef.current = preview
@@ -248,6 +259,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
 
         recordConversion(fileType === 'image' || fileType === 'video' ? 'cbz' : fileType).catch(() => {})
       } catch (err) {
+        if (run !== latestRun) return
         console.error(`Error converting ${file.name}:`, err)
         const fallbackExtension = options.is2bit ? '.xtch' : '.xtc'
         await addResult({
@@ -296,7 +308,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
       }
 
       const data = await getResultData(result)
-      if (!data || data.byteLength === 0) {
+      if (!data || data.size === 0) {
         setPreviewError('Preview data is not available for this file.')
         return
       }
@@ -304,7 +316,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
       const decodeLimit = result.pageCount > MAX_FALLBACK_PREVIEW_PAGES
         ? MAX_FALLBACK_PREVIEW_PAGES
         : undefined
-      const canvases = await extractXtcPages(data, decodeLimit)
+      const canvases = await extractXtcPages(await data.arrayBuffer(), decodeLimit)
       const decodedImages = canvases.map((canvas) => canvas.toDataURL('image/png'))
       previewCache.set(result.id, decodedImages)
       setViewer({ pages: decodedImages, totalPages: result.pageCount })
@@ -347,6 +359,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
     setIsDownloadAllLoading(true)
 
     try {
+      const { default: JSZip } = await import('jszip')
       const zip = new JSZip()
       const usedNames = new Set<string>()
       let addedCount = 0
@@ -359,7 +372,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
       )
 
       for (const { result, data } of resultData) {
-        if (!data || data.byteLength === 0) {
+        if (!data || data.size === 0) {
           console.warn(`Skipping ${result.name}: no data found`)
           continue
         }
@@ -377,6 +390,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
       const zipBlob = await zip.generateAsync({
         type: 'blob',
         compression: 'DEFLATE',
+        compressionOptions: { level: 1 }, // over twice as fast as the default for about 5% more bytes
       })
       const archiveName = `xtcjs-conversions-${formatZipTimestamp(new Date())}.zip`
       const url = URL.createObjectURL(zipBlob)

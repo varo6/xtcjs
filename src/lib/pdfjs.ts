@@ -1,4 +1,5 @@
-type PdfData = ArrayBuffer | Uint8Array
+import type { PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api'
+
 type PdfJsModule = typeof import('pdfjs-dist/legacy/build/pdf.mjs')
 type PdfWorkerConstructor = new () => Worker
 
@@ -13,14 +14,6 @@ let workerDisabled = false
 let pdfJsModuleCache: PdfJsModule | null = null
 let pdfJsModulePromise: Promise<PdfJsModule> | null = null
 let pdfWorkerPromise: Promise<PdfWorkerConstructor> | null = null
-
-function toPdfBytes(data: PdfData): Uint8Array {
-  return data instanceof Uint8Array ? data : new Uint8Array(data)
-}
-
-function clonePdfBytes(data: PdfData): Uint8Array {
-  return toPdfBytes(data).slice()
-}
 
 async function loadPdfJsModule(): Promise<PdfJsModule> {
   if (pdfJsModuleCache) {
@@ -113,7 +106,20 @@ function isRecoverableWorkerError(error: unknown): boolean {
     message.includes('Failed to fetch dynamically imported module')
 }
 
-export async function loadPdfDocument(data: PdfData) {
+// Destroying a document resets the shared pdf.js worker port, and a document still
+// loading on it would never settle, so loads and destroys take turns.
+let pdfTurn: Promise<unknown> = Promise.resolve()
+
+function takePdfTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = pdfTurn.then(work)
+  pdfTurn = turn.catch(() => {})
+  return turn
+}
+
+export const loadPdfDocument = (file: Blob) => takePdfTurn(() => openDocument(file))
+export const closePdfDocument = (pdf: PDFDocumentProxy) => takePdfTurn(() => pdf.destroy())
+
+async function openDocument(file: Blob) {
   const pdfjsLib = await loadPdfJsModule()
   const useWorker = await ensurePdfWorker(pdfjsLib)
   if (!useWorker) {
@@ -122,7 +128,7 @@ export async function loadPdfDocument(data: PdfData) {
 
   try {
     return await pdfjsLib.getDocument({
-      data: clonePdfBytes(data),
+      data: new Uint8Array(await file.arrayBuffer()), // handed over to the worker, so read again on retry
       wasmUrl: PDFJS_WASM_URL,
     }).promise
   } catch (error) {
@@ -134,10 +140,10 @@ export async function loadPdfDocument(data: PdfData) {
     await loadMainThreadPdfWorker()
 
     return await pdfjsLib.getDocument({
-      data: clonePdfBytes(data),
+      data: new Uint8Array(await file.arrayBuffer()), // handed over to the worker, so read again on retry
       wasmUrl: PDFJS_WASM_URL,
     }).promise
   }
 }
 
-export type { PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api'
+export type { PDFDocumentProxy }

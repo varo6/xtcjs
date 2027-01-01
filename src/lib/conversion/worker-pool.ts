@@ -38,9 +38,9 @@ export class ConvertWorkerPool {
   private nextJobId = 1
   private isDestroyed = false
 
-  constructor(poolSize: number) {
+  constructor(poolSize: number, createWorker: () => Worker) {
     for (let i = 0; i < poolSize; i++) {
-      const worker = new Worker(new URL('../workers/convert-page.worker.ts', import.meta.url), { type: 'module' })
+      const worker = createWorker()
       const slot: WorkerSlot = { worker, busy: false }
 
       worker.onmessage = (event: MessageEvent<PageJobResult>) => {
@@ -69,6 +69,9 @@ export class ConvertWorkerPool {
 
         if (job) {
           job.reject(new Error(event.message || 'Page worker crashed'))
+        } else {
+          // It failed before its first page and would never answer one.
+          this.destroy()
         }
         this.pump()
       }

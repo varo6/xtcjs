@@ -1,9 +1,8 @@
-import JSZip from 'jszip'
-import { createExtractorFromData } from 'node-unrar-js'
 import unrarWasm from 'node-unrar-js/esm/js/unrar.wasm?url'
 import { extractPdfMetadata } from '../metadata/pdf-outline'
+import { acceptsFile } from '../input-kinds'
 import { parseComicInfo } from '../metadata/comicinfo'
-import { loadPdfDocument } from '../pdfjs'
+import { closePdfDocument, loadPdfDocument } from '../pdfjs'
 import type { BookMetadata } from '../metadata'
 import type { ConversionOptions } from './types'
 
@@ -29,6 +28,15 @@ export interface Book {
 
 type SourceOptions = Pick<ConversionOptions, 'videoFps'>
 
+const loadJsZip = () => import('jszip')
+const loadUnrar = () => import('node-unrar-js')
+
+/** Fetches the archive readers ahead of the first conversion, without holding up the page's first render. */
+export function preloadArchiveReaders(): void {
+  loadJsZip().catch(() => {})
+  loadUnrar().catch(() => {})
+}
+
 export const openBook: Record<FileType, (file: File, options: SourceOptions) => Promise<Book>> = {
   cbz: openCbz,
   cbr: openCbr,
@@ -37,15 +45,25 @@ export const openBook: Record<FileType, (file: File, options: SourceOptions) => 
   video: openVideo,
 }
 
-const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp'])
-
 function isIgnored(path: string): boolean {
   return path.toLowerCase().startsWith('__macos')
 }
 
-function isPageImage(path: string): boolean {
-  const lower = path.toLowerCase()
-  return IMAGE_EXTENSIONS.has(lower.substring(lower.lastIndexOf('.')))
+const isPageImage = (path: string) => acceptsFile('image', path)
+
+/** Without native JPEG XL decoding every .jxl page would be left out of the book without a word. */
+async function requireJpegXl(images: Array<{ path: string; load: () => Promise<Blob> }>): Promise<void> {
+  const page = images.find(({ path }) => path.toLowerCase().endsWith('.jxl'))
+  if (!page) return
+  const image = new Image()
+  image.src = URL.createObjectURL(await page.load())
+  try {
+    await image.decode()
+  } catch {
+    throw new Error(`This browser cannot decode JPEG XL pages (${page.path}). Use Chrome 155, Firefox 158, Safari 17 or later.`)
+  } finally {
+    URL.revokeObjectURL(image.src)
+  }
 }
 
 function isComicInfo(path: string): boolean {
@@ -53,14 +71,15 @@ function isComicInfo(path: string): boolean {
   return lower === 'comicinfo.xml' || lower.endsWith('/comicinfo.xml')
 }
 
-function archiveBook(
+async function archiveBook(
   format: string,
   images: Array<{ path: string; load: () => Promise<Blob> }>,
   comicInfoXml: string | null
-): Book {
+): Promise<Book> {
   if (images.length === 0) {
     throw new Error(`No images found in ${format}`)
   }
+  await requireJpegXl(images)
 
   const metadata = comicInfoXml ? parseMetadataOrNone(() => parseComicInfo(comicInfoXml)) : NO_METADATA()
 
@@ -81,6 +100,7 @@ function parseMetadataOrNone(parse: () => BookMetadata): BookMetadata {
 }
 
 async function openCbz(file: File): Promise<Book> {
+  const { default: JSZip } = await loadJsZip()
   const zip = await JSZip.loadAsync(file)
   const entries = zip.filter((path, entry) => !entry.dir && !isIgnored(path))
   const images = entries
@@ -99,7 +119,7 @@ async function loadUnrarWasm(): Promise<ArrayBuffer> {
 }
 
 async function openCbr(file: File): Promise<Book> {
-  const [wasmBinary, data] = await Promise.all([loadUnrarWasm(), file.arrayBuffer()])
+  const [{ createExtractorFromData }, wasmBinary, data] = await Promise.all([loadUnrar(), loadUnrarWasm(), file.arrayBuffer()])
   const extractor = await createExtractorFromData({ data, wasmBinary })
   const images: Array<{ path: string; load: () => Promise<Blob> }> = []
   let comicInfoXml: string | null = null
@@ -119,7 +139,7 @@ async function openCbr(file: File): Promise<Book> {
 }
 
 async function openPdf(file: File): Promise<Book> {
-  const pdf = await loadPdfDocument(await file.arrayBuffer())
+  const pdf = await loadPdfDocument(file)
 
   const metadata = await extractPdfMetadata(pdf).catch(NO_METADATA)
 
@@ -130,16 +150,19 @@ async function openPdf(file: File): Promise<Book> {
     canvas.width = viewport.width
     canvas.height = viewport.height
     await page.render({ canvas, viewport, background: 'rgb(255,255,255)' }).promise
+    page.cleanup() // pdf.js otherwise keeps every page's decoded images until the document is destroyed
     return canvas
   }
 
   const pages = Array.from({ length: pdf.numPages }, (_, i) => ({ originalPage: i + 1, load: () => render(i + 1) }))
-  return { pages, metadata, hasCover: true, forceNoSplit: false, close: () => pdf.destroy() }
+  return { pages, metadata, hasCover: true, forceNoSplit: false, close: () => closePdfDocument(pdf) }
 }
 
 async function openImage(file: File): Promise<Book> {
+  const load = async () => file
+  await requireJpegXl([{ path: file.name, load }])
   return {
-    pages: [{ originalPage: 1, load: async () => file }],
+    pages: [{ originalPage: 1, load }],
     metadata: NO_METADATA(),
     hasCover: false,
     forceNoSplit: true,

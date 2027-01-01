@@ -24,7 +24,7 @@ export interface ConversionOptions {
 
 export interface ConversionResult {
   name: string
-  data?: ArrayBuffer
+  data?: Blob
   size?: number
   pageCount?: number
   pageImages?: string[]
