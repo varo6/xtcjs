@@ -49,12 +49,12 @@ test('disables cover orientation when manga cover handling is off', () => {
   expect(markup.match(/<input[^>]*id="coverPortrait"[^>]*>/)?.[0]).toContain('disabled')
 })
 
-test('keeps cover orientation available for manga covers and PDFs', () => {
-  for (const markup of [
-    renderPdfOptions('landscape', 'X4', true, 'cbz'),
-    renderPdfOptions('landscape', 'X4', false, 'pdf'),
-  ]) {
-    expect(markup.match(/<input[^>]*id="coverPortrait"[^>]*>/)?.[0]).not.toContain('disabled')
+test('offers cover orientation for manga and PDFs only while the first page is a cover', () => {
+  for (const fileType of ['cbz', 'pdf'] as const) {
+    const tag = (firstPageIsCover: boolean) =>
+      renderPdfOptions('landscape', 'X4', firstPageIsCover, fileType).match(/<input[^>]*id="coverPortrait"[^>]*>/)?.[0]
+    expect(tag(true)).not.toContain('disabled')
+    expect(tag(false)).toContain('disabled')
   }
 })
 

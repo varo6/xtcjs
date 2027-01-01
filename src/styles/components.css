@@ -553,10 +553,13 @@
 .viewer-section .badge {
   background: var(--paper);
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .viewer-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
   justify-content: space-between;
   align-items: center;
   margin-bottom: var(--space-md);
