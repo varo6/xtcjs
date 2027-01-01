@@ -1,198 +1,206 @@
-# XTC.js
+<div align="center">
 
-**Read manga and comics on your reader.**
+<a href="https://xtcjs.app">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
+    <img src=".github/assets/logo-light.svg" alt="XTC.js" width="300">
+  </picture>
+</a>
 
-<p align="center">
-  <a href="https://xtcjs.app">
-    <img src="https://img.shields.io/badge/demo-xtcjs.app-0891b2?style=flat&logo=googlechrome&logoColor=white" alt="Live Demo" />
-  </a>
-    <img src="https://img.shields.io/badge/users-10k+-22c55e?style=flat&logo=starship&logoColor=white" alt="Users" />
-    <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white" alt="TypeScript" />
-    <img src="https://img.shields.io/badge/Bun-000000?style=flat&logo=bun&logoColor=white" alt="Bun" />
-    <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat" alt="License" />
-</p>
+<br>
 
-<p align="center">
-  <sub>Made with ❤️ by <a href="https://github.com/varo6">varo6</a> & <a href="https://github.com/sodafmr">sodaFMR</a></sub>
-</p>
+Convert manga, comics and PDFs to XTC for your e-ink reader, in your browser.
 
-A free, privacy-first web app that converts your CBZ comics, PDFs, images, and videos into XTC format for your reader. XTC.js is growing beyond a single device: choose your reader to size the pages for its screen, then preview and download your files.
+Works with XTEink X4, X4 Pro and X3, and with the Seeed Studio reTerminal Sticky.
 
-**New: Sticky support.** Convert for reTerminal Sticky running CrossPoint Reader, alongside XTEink X4, X4 Pro, and X3. [Read the introduction](https://xtcjs.app/blog/introducing-sticky).
+[![Files converted](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.xtcjs.app%2Fapi%2Fstats&query=%24.totals.total&label=files%20converted&color=504941)](https://xtcjs.app)
+![Monthly visitors](https://img.shields.io/badge/monthly%20visitors-19k+-504941?style=flat)
+[![CI](https://github.com/varo6/xtcjs/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/varo6/xtcjs/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-504941?style=flat)](LICENSE)
 
-[Open XTC.js](https://xtcjs.app) · [Read the blog](https://xtcjs.app/blog)
+[Open the app](https://xtcjs.app) | [Quick start](#quick-start) | [Supported readers](#supported-readers) | [FAQ](#faq) | [Contributing](CONTRIBUTING.md) | [Blog](https://xtcjs.app/blog)
 
-No installation or account required.
+<img src=".github/assets/result.webp" alt="A comic page in color with its bottom part marked, and next to it that part in black and white as the reader shows it" width="830">
 
-## Supported readers
+<sub>A comic page and one of the three screens XTC.js makes from it with the default settings. Page from <a href="https://www.peppercarrot.com/en/webcomic/ep06_The-Potion-Contest.html">Pepper&amp;Carrot, episode 6</a> by David Revoy, translated by Alex Gryson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cropped and converted to black and white.</sub>
 
-| Reader | Page canvas | Notes |
-|--------|-------------|-------|
-| XTEink X4 / X4 Pro | 480×800 | Select X4 / Pro |
-| XTEink X3 | 528×792 | Select X3 |
-| Seeed Studio reTerminal Sticky | 480×800 | Requires CrossPoint Reader firmware |
+</div>
 
-Sticky's preset uses the page canvas expected by CrossPoint Reader. Generated XTC files are not compatible with the original Seeed firmware.
+## About
 
-## Features
+XTC.js is a free and open source web app for XTEink readers and for the Seeed Studio reTerminal Sticky. It turns comics (CBZ and CBR files), PDFs, images and videos into XTC, the page format these readers use. You choose your reader, and the app resizes every page for its screen and splits comic and PDF pages into pieces that are easier to read.
 
-### Convert for your reader
-
-| Input | What it's for |
-|-------|---------------|
-| CBZ / CBR | Manga and comic archives |
-| PDF | Documents, scanned manga, and books |
-| Images | JPG, PNG, and WEBP wallpapers and covers |
-| Video | Convert video frames to XTC pages |
-
-- Choose Floyd-Steinberg, Atkinson, Sierra-Lite, Ordered, or no dithering.
-- Adjust contrast and preview the result before downloading.
-- Split spreads to fit your reader, or keep them whole.
-- Select your device to use the matching page size.
-
-### Merge, split, and edit metadata
-
-- Combine CBZ, PDF, or XTC files.
-- Split files by page ranges or into equal chunks, then convert the parts.
-- Add title, author, and chapter information to XTC files.
-- Create a table of contents for navigation on your reader.
-
-## Blog
-
-The [XTC.js blog](https://xtcjs.app/blog) covers new readers and app updates. Start with [Introducing Sticky](https://xtcjs.app/blog/introducing-sticky) for setup instructions and the move toward supporting more devices.
-
-The blog has its own reading layout, article cards, and responsive banners. A small Blog link beside the theme toggle keeps it accessible from the app.
-
-## Why XTC.js?
-
-| | |
-|---|---|
-| 🔒 **100% Private** | Everything runs in your browser. Your files never leave your device. |
-| 📴 **Works Offline** | Once loaded, use it anywhere without internet. |
-| 🎫 **No Account** | Just drop your files and convert. Zero friction. |
-| 👁️ **Live Preview** | See exactly how pages will look before downloading. |
+Your files are converted on your own device and are never uploaded. There is nothing to install and no account to create. After your first visit, you can also convert files without an internet connection.
 
 ## Quick start
 
-1. Open [xtcjs.app](https://xtcjs.app) in your browser
-2. Drop your CBZ, PDF, or image files
-3. Select your reader and adjust settings
-4. Convert and watch the live preview
-5. Download your XTC file
-6. Transfer to your reader
+1. Open [xtcjs.app](https://xtcjs.app) and choose the tab for your file. **Image** and **Video** are under **Extra**.
+2. Choose your reader under **Target Device**.
+3. Add one or more files and press **Convert**.
+4. Press **Preview** to see sample pages, and download the result. **Download All** saves a ZIP file, which you unzip before copying the files.
+5. Copy the file to your reader. With the CrossPoint Reader firmware, you can also send it over Wi-Fi from **File Transfer**, as its [guide](https://github.com/crosspoint-reader/crosspoint-reader/blob/HEAD/docs/webserver.md) explains.
 
-For reTerminal Sticky, install CrossPoint Reader first. The generated XTC files are not compatible with the original Seeed firmware.
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/app-dark.webp">
+  <img src=".github/assets/app-light.webp" alt="The XTC.js converter with the file area, the target device and the page settings" width="720">
+</picture>
+</div>
 
-### Merge and split reader files
+## Supported readers
 
-Merge / Split accepts **XTC (1-bit)** and **XTCH (2-bit)** files, including drag
-and drop. Reader output keeps the original bit depth, page dimensions and encoded
-page images. Merge XTC and XTCH separately; mixed bit depths are rejected.
+| Reader | Page size | Notes |
+|---|---|---|
+| XTEink X4 and X4 Pro | 480×800 | |
+| XTEink X3 | 528×792 | |
+| Seeed Studio reTerminal Sticky | 480×800 | Needs [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader). The files don't open in the original Seeed firmware. [Read the introduction](https://xtcjs.app/blog/introducing-sticky). |
 
-When merging reader files, optionally enable **Create a chapter for each file**.
-The listed file order, file names and page counts define the chapter titles and
-boundaries. This replaces existing chapter lists; leave it off to preserve them.
-Splitting keeps the chapters that overlap each part and renumbers their pages.
-CBZ export preserves the decoded grayscale images but does not carry reader chapters.
+XTC.js doesn't make files for Kindle or Kobo. [Kindle Comic Converter](https://github.com/ciromattia/kcc) supports those readers.
 
----
+## Features
 
-## Suggested settings
+| Tab | Files it converts |
+|---|---|
+| **Manga / Comics** | CBZ and CBR, with the title, author and chapters from ComicInfo |
+| **PDF** | PDF, with its title, author and bookmarks |
+| **Image** | JPG, PNG, WebP, GIF, BMP and JPEG XL |
+| **Video** | MP4, WebM, MKV, AVI and MOV, if your browser can play the file |
 
-### Manga and comics
-
-| Setting | Value |
-|---------|-------|
-| Dithering | Floyd-Steinberg |
-| Contrast | Medium |
-| Split | Overlapping thirds |
-| Orientation | Landscape |
-
-With **Split wide pages (right to left)** enabled, wide CBZ/CBR images are
-treated as double-page spreads. Each half uses the selected thirds/halves
-split, starting with the right page. The first image stays whole for the cover.
-Uncheck this option to keep panoramic artwork together, or choose **No split**
-to keep every source page whole. This is geometric splitting, not panel detection.
-
-### PDFs and documents
-
-| Setting | Value |
-|---------|-------|
-| Dithering | Atkinson |
-| Contrast | Strong / Maximum |
-| Orientation | Landscape |
-
-### Wallpapers and covers
-
-| Setting | Value |
-|---------|-------|
-| Image Scaling | Cover |
-| Orientation | Portrait |
-| Dithering | Floyd-Steinberg |
-
----
+- Split pages into overlapping thirds or into halves, so the text is large enough to read.
+- Split the double pages of a CBZ or CBR from right to left, in manga order.
+- Choose the contrast and the dithering, which draws gray tones with patterns of black and white dots.
+- Export XTC in black and white, or XTCH with four gray levels (experimental).
+- Merge several CBZ, PDF, XTC or XTCH files of the same type in **Merge / Split**, or split one by page ranges or into equal parts.
+- Edit the title, author and table of contents of an XTC or XTCH file in **Metadata**, under **Extra**.
 
 ## FAQ
 
 <details>
-<summary><b>Which dithering algorithm should I use?</b></summary>
+<summary><b>Which settings should I use?</b></summary>
 
-- **Floyd-Steinberg**: Best all-rounder for manga with detailed art
-- **Atkinson**: Sharper results, great for text-heavy content
-- **Sierra-Lite**: Lighter dithering, good for high-contrast art
-- **Ordered**: Patterned dithering, retro look
-- **None**: Pure black and white, no gradients
+Each converter starts with these settings, so try them first.
+
+| Setting | Manga / Comics | PDF | Image and Video |
+|---|---|---|---|
+| **Orientation** | Landscape | Landscape | Portrait |
+| **Page Split** | Overlapping thirds | Overlapping thirds | Not used |
+| **Dithering** | Floyd-Steinberg | Atkinson | Floyd-Steinberg |
+| **Contrast** | Medium | None | Medium |
+
+**Contrast** is in **Advanced Settings**.
 </details>
 
 <details>
-<summary><b>Why are my pages split in half?</b></summary>
+<summary><b>Why do my pages look faint?</b></summary>
 
-When you convert landscape images, such as two-page manga spreads, XTC.js can split them to fit your reader. Use "No split" if you prefer full spreads. PDFs also support a "Split by columns (4-way)" option for two-column layouts.
+Change **Contrast** in **Advanced Settings** and compare the results in the preview. PDFs start at None, so try Light or Medium. Comics start at Medium, and Light keeps more of the gray areas. Strong and Maximum can turn light grays white, and they may change nothing in a PDF with a white background.
 </details>
 
 <details>
-<summary><b>Can I use this on my phone?</b></summary>
+<summary><b>Why are my pages cut into pieces?</b></summary>
 
-Yes! XTC.js works on any modern browser. Large files may convert slower on mobile due to limited processing power.
+A full manga page is hard to read on a small screen, so the app splits it into larger pieces that overlap. To see whole pages, choose **Portrait** under **Orientation**. In Landscape, **No split** also keeps each page whole, but smaller.
+
+To keep only the double pages whole, uncheck **Split wide pages (right to left)**. Uncheck it also for comics that read from left to right, because the app puts the right half first.
 </details>
 
 <details>
-<summary><b>What's the XTC format?</b></summary>
+<summary><b>Why is the first page not split?</b></summary>
 
-XTC is a page image format for compatible e-ink readers. It contains optimized 1-bit black and white images at the device's resolution, designed for fast page turns and excellent readability.
+The app treats the first page of a comic or a PDF as its cover and keeps it whole. If your file starts directly with the story or the text, open **Advanced Settings** and uncheck **Treat first page as cover**.
 </details>
 
 <details>
-<summary><b>Is there an XTCH format?</b></summary>
+<summary><b>How do I convert a paper with two columns?</b></summary>
 
-XTCH is the 2-bit variant with 4 grayscale levels instead of pure black and white. Some content may look better in XTCH.
+In the **PDF** tab, choose **Portrait** under **Orientation** and **Two-column paper (4 pages)** under **Page Split**. Then uncheck **Treat first page as cover** in **Advanced Settings**, so the first page is split too.
 </details>
 
----
+<details>
+<summary><b>Which dithering should I use?</b></summary>
 
-## Credits
+- **Floyd-Steinberg** works well for most manga and detailed art.
+- **Atkinson** gives sharper results for pages with a lot of text.
+- **Sierra Lite** is lighter and suits high-contrast art.
+- **Ordered** uses a regular pattern with a retro look.
+- **None** turns gradients into flat areas.
+</details>
 
-XTC.js started as a TypeScript port of [cbz2xtc](https://github.com/tazua/cbz2xtc). It is maintained by [varo6](https://github.com/varo6) and [sodafmr](https://github.com/sodafmr).
+<details>
+<summary><b>What is the difference between XTC and XTCH?</b></summary>
 
-Thank you to the [Seeed Studio team behind reTerminal Sticky](https://www.seeedstudio.com/sticky/). We're happy to bring Sticky to XTC.js, and we hope to keep working with them to make reading on it even better.
+XTC stores pages in pure black and white. XTCH stores four gray levels, which can look better with soft shading, and its files are about twice as big. To make XTCH files, check **2-bit grayscale (XTCH, experimental)**.
+</details>
 
----
+<details>
+<summary><b>How do I join chapters into one file with a chapter list?</b></summary>
+
+1. Convert all the chapters for the same reader, as XTC or as XTCH, and download them.
+2. Open **Merge / Split** and add the converted files in reading order.
+3. Check **Create a chapter for each file** and press **Merge**.
+
+The file names become the chapter titles. If you merge CBZ or PDF files directly, their titles and chapters are lost.
+</details>
+
+<details>
+<summary><b>How do I split a CBR?</b></summary>
+
+**Merge / Split** doesn't open CBR files. Convert the CBR first and then split the XTC file.
+</details>
+
+<details>
+<summary><b>Why does my JPEG XL file fail?</b></summary>
+
+Your browser has to support JPEG XL. Use Chrome 155, Firefox 158 or Safari 17, or a later version. This also applies to CBZ and CBR files with JPEG XL pages.
+</details>
+
+<details>
+<summary><b>Can I use it on my phone?</b></summary>
+
+Yes, in any modern browser. Large files need more memory, so on a phone convert one volume at a time and download each one before you start the next.
+</details>
+
+<details>
+<summary><b>How long are my converted files kept?</b></summary>
+
+They stay in your browser for about four and a half hours, and the app removes the old ones when you open a converter again. A new conversion in the same tab replaces the earlier results. Files from **Merge / Split** and **Metadata** aren't kept, so download them before you leave the page.
+</details>
+
+<details>
+<summary><b>What does the app send to your server?</b></summary>
+
+Your files and their names stay in your browser. After each conversion, the app tells our server whether the file was a PDF or something else, so we can count how many are made.
+
+If you use the manga search at the top of the app, the text you type goes through our server to the site it searches. We also count the clicks on the download links in those search results. The app loads its fonts from Google.
+</details>
 
 ## Development
 
+You need [Bun](https://bun.sh).
+
 ```bash
-bun install      # Install dependencies
-bun run dev      # Dev server → localhost:5173
-bun run build    # Production build
-bun run serve    # Production server → localhost:3000
+git clone https://github.com/varo6/xtcjs.git
+cd xtcjs
+bun install
+bun run dev
 ```
 
-### Adding a blog post
+The development server runs at `http://localhost:5173`. The app uses React, TypeScript, Vite and PDF.js, and converts the pages in web workers.
 
-1. Add a route in `src/routes/`, following `blog.introducing-sticky.tsx`.
-2. Add its title, route, excerpt, category, author, and reading time to `src/lib/blog.ts`.
-3. Use `BlogArticle` from `src/components/blog/` for the shared article layout. Pass the post's banner through its `banner` prop.
-4. Add any new cover artwork to the card rendering in `src/routes/blog.index.tsx`.
-5. Run `bun run build` to regenerate the route tree and check the production build.
+## Self-hosting
 
-Blog styles live in `src/styles/blog.css`. Keep banners proportional and contained within the article width.
+With Docker, clone the repository, run `docker compose up --build` in its folder and open `http://localhost:3000`. Conversion counts and searches then go through your own server.
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome. To report a problem or suggest something, [open an issue](https://github.com/varo6/xtcjs/issues). You need a free GitHub account. If you want to change the code, [CONTRIBUTING.md](CONTRIBUTING.md) explains where things are, how to test them and what to include in the pull request.
+
+## Credits
+
+XTC.js is made by [varo6](https://github.com/varo6) and [SodaFMR](https://github.com/SodaFMR). It started as a browser port of [cbz2xtc](https://github.com/tazua/cbz2xtc).
+
+Thanks to the [Seeed Studio team behind reTerminal Sticky](https://www.seeedstudio.com/sticky/), and to everyone who reports bugs and sends ideas.
+
+## License
+
+XTC.js is available under the [MIT License](LICENSE). The comic page shown above belongs to David Revoy and has its own license.
