@@ -11,6 +11,7 @@ import type { ConversionOptions } from '../lib/conversion/types'
 import { recordConversion } from '../lib/api'
 import { consumePendingFiles } from '../lib/file-transfer'
 import { useStoredResults, type StoredResult } from '../hooks/useStoredResults'
+import { acceptsFile } from '../lib/input-kinds'
 import { extractXtcPages } from '../lib/xtc-reader'
 import { normalizeUserErrorMessage } from '../lib/errors'
 import { getDefaultContrast } from '../lib/conversion/defaults'
@@ -73,7 +74,6 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
     transferNotice: null,
   })
 
-  // Use IndexedDB-backed storage for results
   const {
     results,
     recoveredResults,
@@ -82,38 +82,23 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
     clearSession,
     clearAll,
     dismissRecovered,
+    removeResult,
     downloadResult,
     getPreviewImages,
     getResultData,
   } = useStoredResults()
 
-  // Check for transferred files on mount
   useEffect(() => {
     let noticeTimer: ReturnType<typeof setTimeout> | null = null
     const pending = consumePendingFiles()
     if (pending.length > 0) {
-      // Filter files matching this converter's type
-      const matchingFiles = pending.filter(f => {
-        const name = f.name.toLowerCase()
-        if (fileType === 'pdf') {
-          return name.endsWith('.pdf')
-        }
-        if (fileType === 'image') {
-          return /\.(jpg|jpeg|png|webp|bmp|gif)$/i.test(name)
-        }
-        if (fileType === 'video') {
-          return /\.(mp4|webm|mkv|avi|mov)$/i.test(name)
-        }
-        // Accept both .cbz and .cbr for comic book type
-        return name.endsWith('.cbz') || name.endsWith('.cbr')
-      })
+      const matchingFiles = pending.filter((file) => acceptsFile(fileType, file.name))
       if (matchingFiles.length > 0) {
         const message = `${matchingFiles.length} file${matchingFiles.length > 1 ? 's' : ''} received from merge/split`
         setFileSelection({
           selectedFiles: matchingFiles,
           transferNotice: message,
         })
-        // Clear notice after 5 seconds
         noticeTimer = setTimeout(() => {
           setFileSelection((prev) => ({ ...prev, transferNotice: null }))
         }, 5000)
@@ -134,18 +119,15 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [previewError, setPreviewError] = useState<string | null>(null)
   const [viewerPages, setViewerPages] = useState<string[]>([])
-  const progressPreviewRef = useRef<string | null>(null)
   const pendingProgressRef = useRef<number | null>(null)
   const pendingPreviewRef = useRef<string | undefined>(undefined)
   const progressTimerRef = useRef<number | null>(null)
   const lastProgressFlushRef = useRef(0)
-  const previewCacheRef = useRef<Map<string, string[]> | null>(null)
-  if (previewCacheRef.current === null) {
-    previewCacheRef.current = new Map()
-  }
+  const previewCacheRef = useRef(new Map<string, string[]>())
   const [options, setOptions] = useState<ConversionOptions>({
     device: 'X4',
     splitMode: (fileType === 'image' || fileType === 'video') ? 'nosplit' : 'overlap',
+    splitSpreads: fileType === 'cbz',
     pageOverview: 'none',
     dithering: fileType === 'pdf' ? 'atkinson' : 'floyd',
     is2bit: false,
@@ -153,6 +135,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
     horizontalMargin: 0,
     verticalMargin: 0,
     orientation: (fileType === 'image' || fileType === 'video') ? 'portrait' : 'landscape',
+    firstPageIsCover: true,
     coverPortrait: false,
     landscapeFlipClockwise: false,
     showProgressPreview: true,
@@ -165,14 +148,6 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
       clearTimeout(progressTimerRef.current)
       progressTimerRef.current = null
     }
-  }, [])
-
-  const revokeProgressPreview = useCallback(() => {
-    const previewUrl = progressPreviewRef.current
-    if (previewUrl && previewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(previewUrl)
-    }
-    progressPreviewRef.current = null
   }, [])
 
   const handleFiles = useCallback((files: File[]) => {
@@ -203,14 +178,11 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
     if (pendingPreviewRef.current !== undefined) {
       const nextPreview = pendingPreviewRef.current
       pendingPreviewRef.current = undefined
-
-      revokeProgressPreview()
-      progressPreviewRef.current = nextPreview ?? null
       setPreviewUrl(nextPreview ?? null)
     }
 
     lastProgressFlushRef.current = now
-  }, [revokeProgressPreview])
+  }, [])
 
   const scheduleProgressUiFlush = useCallback((force = false) => {
     if (force) {
@@ -235,11 +207,10 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
     if (selectedFiles.length === 0) return
 
     setIsConverting(true)
-    await clearSession() // Clear previous session results
+    await clearSession()
     setPreviewError(null)
     setProgress(0)
     setProgressText('Processing...')
-    revokeProgressPreview()
     clearProgressTimer()
     pendingProgressRef.current = null
     pendingPreviewRef.current = undefined
@@ -252,7 +223,6 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
       setProgress(i / selectedFiles.length)
 
       try {
-        // Determine actual file type (cbz vs cbr vs image vs video)
         let actualFileType: 'cbz' | 'cbr' | 'pdf' | 'image' | 'video' = fileType
         if (file.name.toLowerCase().endsWith('.cbr')) {
           actualFileType = 'cbr'
@@ -269,14 +239,12 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
           scheduleProgressUiFlush(pageProgress >= 0.999)
         })
 
-        // Store result immediately - progressive display
         await addResult(result)
 
         recordConversion(fileType === 'image' || fileType === 'video' ? 'cbz' : fileType).catch(() => {})
       } catch (err) {
         console.error(`Error converting ${file.name}:`, err)
         const fallbackExtension = options.is2bit ? '.xtch' : '.xtc'
-        // Store error result
         await addResult({
           name: file.name.replace(/\.[^/.]+$/i, fallbackExtension),
           error: normalizeUserErrorMessage(err instanceof Error ? err.message : 'Unknown error'),
@@ -292,7 +260,6 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
     pendingPreviewRef.current = undefined
     setProgress(1)
     setProgressText('Complete')
-    revokeProgressPreview()
     setPreviewUrl(null)
     setIsConverting(false)
   }, [
@@ -302,7 +269,6 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
     addResult,
     clearSession,
     clearProgressTimer,
-    revokeProgressPreview,
     scheduleProgressUiFlush,
   ])
 
@@ -356,6 +322,12 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
       console.error('Download failed:', err)
     }
   }, [downloadResult])
+
+  const handleRemoveResult = useCallback(async (result: StoredResult) => {
+    if (await removeResult(result)) {
+      previewCacheRef.current.delete(result.id)
+    }
+  }, [removeResult])
 
   const handleDownloadAll = useCallback(async () => {
     if (isDownloadAllLoading) {
@@ -422,14 +394,8 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
     previewCacheRef.current.clear()
   }, [clearSession])
 
-  useEffect(() => {
-    return () => {
-      clearProgressTimer()
-      revokeProgressPreview()
-    }
-  }, [clearProgressTimer, revokeProgressPreview])
+  useEffect(() => clearProgressTimer, [clearProgressTimer])
 
-  // Combine current and recovered results for display
   const allResults = [...recoveredResults, ...results]
   const downloadableCount = allResults.filter(result => !result.error).length
 
@@ -494,6 +460,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
         downloadAllCount={downloadableCount}
         isDownloadAllLoading={isDownloadAllLoading}
         onPreview={handlePreview}
+        onRemove={handleRemoveResult}
         onClear={results.length > 0 ? handleClearResults : undefined}
       />
 

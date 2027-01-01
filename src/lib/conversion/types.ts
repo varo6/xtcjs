@@ -1,9 +1,12 @@
+import type { DeviceId } from '../devices'
+
 export type SplitMode = 'overlap' | 'split' | 'fourway' | 'nosplit'
 export type PageOverviewMode = 'none' | 'portrait' | 'landscape'
 
 export interface ConversionOptions {
-  device: 'X4' | 'X3'
+  device: DeviceId
   splitMode: SplitMode
+  splitSpreads: boolean
   pageOverview: PageOverviewMode
   dithering: string
   is2bit: boolean
@@ -11,6 +14,7 @@ export interface ConversionOptions {
   horizontalMargin: number
   verticalMargin: number
   orientation: 'landscape' | 'portrait'
+  firstPageIsCover: boolean
   coverPortrait: boolean
   landscapeFlipClockwise: boolean
   showProgressPreview: boolean

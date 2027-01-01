@@ -7,7 +7,7 @@ import { buildCbz, splitPdf, type OutputFormat, detectFileType } from './merge'
 import { loadPdfDocument } from './pdfjs'
 import { TARGET_WIDTH, TARGET_HEIGHT } from './processing/canvas'
 import { mapWithConcurrency } from './concurrency'
-import { imageBlobToCanvas, isComicImagePath, isJxlPath } from './image-codec'
+import { acceptsFile } from './input-kinds'
 
 export interface PageRange {
   start: number
@@ -119,7 +119,7 @@ async function getCbzPageCount(file: File): Promise<number> {
   zip.forEach((relativePath: string, zipEntry: any) => {
     if (zipEntry.dir) return
     if (relativePath.toLowerCase().startsWith('__macos')) return
-    if (isComicImagePath(relativePath)) count++
+    if (acceptsFile('image', relativePath)) count++
   })
 
   return count
@@ -170,7 +170,7 @@ async function splitCbzFile(
   zip.forEach((relativePath: string, zipEntry: any) => {
     if (zipEntry.dir) return
     if (relativePath.toLowerCase().startsWith('__macos')) return
-    if (isComicImagePath(relativePath)) {
+    if (acceptsFile('image', relativePath)) {
       imageFiles.push({ path: relativePath, entry: zipEntry })
     }
   })
@@ -221,7 +221,7 @@ async function splitCbzFile(
       })
     } else {
       // Convert to XTC
-      const canvases = await blobsToCanvases(rangeImages)
+      const canvases = await blobsToCanvases(rangeImages.map(i => i.blob))
       const pages = canvases.map((canvas, i) => ({
         name: `${String(i).padStart(5, '0')}.png`,
         canvas: resizeCanvasForXtc(canvas),
@@ -520,12 +520,28 @@ function setBigUint64(view: DataView, offset: number, value: bigint): void {
   view.setUint32(offset + 4, Number(value >> 32n), true)
 }
 
-async function blobsToCanvases(images: Array<{ name: string; blob: Blob }>): Promise<HTMLCanvasElement[]> {
-  return mapWithConcurrency(
-    images,
-    (image) => imageBlobToCanvas(image.blob, isJxlPath(image.name)),
-    4,
-  )
+async function blobsToCanvases(blobs: Blob[]): Promise<HTMLCanvasElement[]> {
+  return Promise.all(blobs.map(blobToCanvas))
+}
+
+function blobToCanvas(blob: Blob): Promise<HTMLCanvasElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const url = URL.createObjectURL(blob)
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width
+      canvas.height = img.height
+      canvas.getContext('2d')!.drawImage(img, 0, 0)
+      resolve(canvas)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('Failed to load image'))
+    }
+    img.src = url
+  })
 }
 
 function resizeCanvasForXtc(canvas: HTMLCanvasElement): HTMLCanvasElement {

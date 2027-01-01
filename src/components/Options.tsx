@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { ConversionOptions } from '../lib/converter'
+import { InfoNote } from './InfoNote'
+import { DEVICE_IDS, DEVICES, type DeviceId } from '../lib/devices'
 
 interface OptionsProps {
   options: ConversionOptions
@@ -7,13 +9,25 @@ interface OptionsProps {
   fileType?: 'cbz' | 'pdf' | 'image' | 'video'
 }
 
+const DEVICE_NOTICE_ID = 'device-notice'
+const SPREAD_NOTICE_ID = 'spread-splitting-note'
+
+export function normalizeSplitModeForOrientation(
+  orientation: ConversionOptions['orientation'],
+  splitMode: ConversionOptions['splitMode']
+): ConversionOptions['splitMode'] {
+  return orientation === 'portrait' ? 'nosplit' : splitMode === 'fourway' ? 'overlap' : splitMode
+}
+
 export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const selectedDevice = DEVICES[options.device]
   const isImageMode = fileType === 'image'
   const isVideoMode = fileType === 'video'
-  const supportsSplit = !isImageMode && !isVideoMode && options.orientation === 'landscape'
+  const supportsSplit = !isImageMode && !isVideoMode &&
+    (options.orientation === 'landscape' || fileType === 'pdf')
   const supportsCoverPortrait = !isImageMode && !isVideoMode && options.orientation === 'landscape'
-  const showPageOverview = supportsSplit &&
+  const showPageOverview = options.orientation === 'landscape' && supportsSplit &&
     options.splitMode !== 'nosplit' &&
     (fileType === 'cbz' || fileType === 'pdf')
 
@@ -25,29 +39,29 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
         </div>
 
         <div className="device-control">
-          <fieldset className="device-toggle" aria-label="Target device">
-            <button
-              type="button"
-              className={options.device === 'X4' ? 'active' : ''}
-              aria-pressed={options.device === 'X4'}
-              onClick={() => onChange({ ...options, device: 'X4' })}
-              title="XTEink X4 (480 x 800)"
-            >
-              [X4]
-            </button>
-            <button
-              type="button"
-              className={options.device === 'X3' ? 'active' : ''}
-              aria-pressed={options.device === 'X3'}
-              onClick={() => onChange({ ...options, device: 'X3' })}
-              title="XTEink X3 (528 x 792)"
-            >
-              [X3]
-            </button>
-          </fieldset>
-          {options.device === 'X3' && (
-            <p className="device-warning">WARNING: Select only if you are using the X3 device.</p>
-          )}
+          <select
+            id="targetDevice"
+            className="device-select"
+            value={options.device}
+            onChange={(event) => onChange({
+              ...options,
+              device: event.target.value as DeviceId
+            })}
+            aria-label="Target device"
+            aria-describedby={selectedDevice.notice ? DEVICE_NOTICE_ID : undefined}
+            title={`${selectedDevice.name} (${selectedDevice.width} x ${selectedDevice.height})`}
+          >
+            {DEVICE_IDS.map(id => (
+              <option key={id} value={id}>
+                {`[${DEVICES[id].label}]  ${DEVICES[id].width} × ${DEVICES[id].height}`}
+              </option>
+            ))}
+          </select>
+          <div className="device-notice-slot" aria-live="polite">
+            {selectedDevice.notice && (
+              <InfoNote id={DEVICE_NOTICE_ID}>{selectedDevice.notice}</InfoNote>
+            )}
+          </div>
         </div>
       </aside>
 
@@ -61,7 +75,14 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
           <select
             id="orientation"
             value={options.orientation}
-            onChange={(e) => onChange({ ...options, orientation: e.target.value as 'landscape' | 'portrait' })}
+            onChange={(e) => {
+              const orientation = e.target.value as 'landscape' | 'portrait'
+              onChange({
+                ...options,
+                orientation,
+                splitMode: normalizeSplitModeForOrientation(orientation, options.splitMode)
+              })
+            }}
           >
             <option value="landscape">Landscape</option>
             <option value="portrait">Portrait</option>
@@ -89,6 +110,7 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
                 type="checkbox"
                 id="coverPortrait"
                 checked={options.coverPortrait}
+                disabled={fileType === 'cbz' && options.firstPageIsCover === false}
                 onChange={(e) => onChange({ ...options, coverPortrait: e.target.checked })}
               />
               <span>Keep cover portrait</span>
@@ -120,7 +142,7 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
               checked={options.is2bit}
               onChange={(e) => onChange({ ...options, is2bit: e.target.checked })}
             />
-            <span>2-bit grayscale (XTCH) - 4 gray levels, better shading, ~2x file size</span>
+            <span>2-bit grayscale (XTCH, experimental)</span>
           </label>
         </div>
 
@@ -150,13 +172,35 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
               value={options.splitMode}
               onChange={(e) => onChange({ ...options, splitMode: e.target.value as ConversionOptions['splitMode'] })}
             >
-              <option value="overlap">Overlapping thirds</option>
-              <option value="split">Split in half</option>
-              {fileType === 'pdf' && (
-                <option value="fourway">Split by columns (4-way)</option>
+              {options.orientation === 'landscape' && <option value="overlap">Overlapping thirds</option>}
+              {options.orientation === 'landscape' && <option value="split">Split in half</option>}
+              {fileType === 'pdf' && options.orientation === 'portrait' && (
+                <option value="fourway">Two-column paper (4 pages)</option>
               )}
               <option value="nosplit">No split</option>
             </select>
+          </div>
+        )}
+
+        {fileType === 'cbz' && options.orientation === 'landscape' && options.splitMode !== 'nosplit' && (
+          <div className="option option-checkbox">
+            <label htmlFor="splitSpreads" className="checkbox-label">
+              <input
+                type="checkbox"
+                id="splitSpreads"
+                checked={options.splitSpreads}
+                aria-describedby={options.splitSpreads ? SPREAD_NOTICE_ID : undefined}
+                onChange={(e) => onChange({ ...options, splitSpreads: e.target.checked })}
+              />
+              <span>Split wide pages (right to left)</span>
+            </label>
+            <div className="spread-notice-slot" aria-live="polite">
+              {options.splitSpreads && (
+                <InfoNote id={SPREAD_NOTICE_ID}>
+                  Wide spreads become more pages, making text and panel details larger and easier to read.
+                </InfoNote>
+              )}
+            </div>
           </div>
         )}
 
@@ -206,6 +250,24 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
             <div className="section-header">
               <h2>Advanced</h2>
             </div>
+
+            {fileType === 'cbz' && (
+              <div className="option option-checkbox">
+                <label htmlFor="firstPageIsCover" className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    id="firstPageIsCover"
+                    checked={options.firstPageIsCover !== false}
+                    aria-describedby="first-page-cover-note"
+                    onChange={(e) => onChange({ ...options, firstPageIsCover: e.target.checked })}
+                  />
+                  <span>Treat first page as cover</span>
+                </label>
+                <InfoNote id="first-page-cover-note">
+                  Turn off for chapters without a cover. The first page will use your normal orientation and page split.
+                </InfoNote>
+              </div>
+            )}
 
             <div className="option">
               <label htmlFor="contrast">Contrast</label>
