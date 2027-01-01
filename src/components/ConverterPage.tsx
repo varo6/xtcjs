@@ -29,6 +29,10 @@ interface FileSelectionState {
 const MAX_FALLBACK_PREVIEW_PAGES = 200
 const PROGRESS_UPDATE_INTERVAL_MS = 120
 
+// A conversion keeps running when its page is left. Starting another one stops it
+// at its next finished page, so their worker pools do not pile up.
+let latestRun = 0
+
 function formatZipTimestamp(date: Date): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -206,6 +210,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
   const handleConvert = useCallback(async () => {
     if (selectedFiles.length === 0) return
 
+    const run = ++latestRun
     setIsConverting(true)
     await clearSession()
     setPreviewError(null)
@@ -232,6 +237,8 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
           actualFileType = 'video'
         }
         const result = await convertToXtc(file, actualFileType, options, (pageProgress, preview) => {
+          // Throwing stops the scheduler, which terminates the page workers.
+          if (run !== latestRun) throw new Error('Replaced by a newer conversion')
           pendingProgressRef.current = (i + pageProgress) / selectedFiles.length
           if (preview) {
             pendingPreviewRef.current = preview
@@ -243,6 +250,7 @@ export function ConverterPage({ fileType, notice }: ConverterPageProps) {
 
         recordConversion(fileType === 'image' || fileType === 'video' ? 'cbz' : fileType).catch(() => {})
       } catch (err) {
+        if (run !== latestRun) return
         console.error(`Error converting ${file.name}:`, err)
         const fallbackExtension = options.is2bit ? '.xtch' : '.xtc'
         await addResult({

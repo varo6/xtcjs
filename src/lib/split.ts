@@ -4,7 +4,7 @@ import JSZip from 'jszip'
 import { buildXtc } from './xtc-format'
 import { parseXtcFile } from './xtc-reader'
 import { buildCbz, splitPdf, type OutputFormat, detectFileType } from './merge'
-import { loadPdfDocument } from './pdfjs'
+import { closePdfDocument, loadPdfDocument } from './pdfjs'
 import { TARGET_WIDTH, TARGET_HEIGHT } from './processing/canvas'
 import { mapWithConcurrency } from './concurrency'
 
@@ -127,9 +127,10 @@ async function getCbzPageCount(file: File): Promise<number> {
 }
 
 async function getPdfPageCount(file: File): Promise<number> {
-  const arrayBuffer = await file.arrayBuffer()
-  const pdf = await loadPdfDocument(arrayBuffer)
-  return pdf.numPages
+  const pdf = await loadPdfDocument(file)
+  const { numPages } = pdf
+  await closePdfDocument(pdf)
+  return numPages
 }
 
 /**
@@ -289,8 +290,7 @@ async function splitPdfFile(
   }
 
   // For CBZ or XTC output, render PDF pages to canvases
-  const arrayBuffer = await file.arrayBuffer()
-  const pdf = await loadPdfDocument(arrayBuffer)
+  const pdf = await loadPdfDocument(file)
 
   const results: SplitResult[] = []
 
