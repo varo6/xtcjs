@@ -95,7 +95,7 @@ Each converter starts with these settings, so try them first.
 <details>
 <summary><b>Why do my pages look faint?</b></summary>
 
-Change **Contrast** in **Advanced Settings** and compare the results in the preview. PDFs start at None, so try Light or Medium. Comics start at Medium, and Light keeps more of the gray areas. Strong and Maximum can turn light grays white, and they may change nothing in a PDF with a white background.
+Change **Contrast** in **Advanced Settings** and compare the results in the preview. PDFs start at None, and each level makes the text darker. Comics start at Medium. Strong and Maximum can turn light grays white, and Light keeps more of the gray areas.
 </details>
 
 <details>
@@ -173,7 +173,7 @@ They stay in your browser for about four and a half hours, and the app removes t
 
 Your files and their names stay in your browser. After each conversion, the app tells our server whether the file was a PDF or something else, so we can count how many are made.
 
-If you use the manga search at the top of the app, the text you type goes through our server to the site it searches. We also count the clicks on the download links in those search results. The app loads its fonts from Google.
+If you use the manga search at the top of the app, the text you type goes through our server to the site it searches. We also count the clicks on the download links in those search results. The app loads its fonts from Google, and Cloudflare, which hosts the site, counts the visits.
 </details>
 
 ## Development

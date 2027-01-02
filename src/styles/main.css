@@ -497,6 +497,10 @@ body {
   max-width: 65ch;
 }
 
+.content-section p + p {
+  margin-top: var(--space-md);
+}
+
 .feature-list,
 .steps-list {
   color: var(--ink-light);

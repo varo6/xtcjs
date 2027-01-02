@@ -28,7 +28,7 @@ function AboutPage() {
       <section className="content-section">
         <h2>Features</h2>
         <ul className="feature-list">
-          <li><strong>Privacy-first:</strong> All processing happens locally in your browser. No uploads, no servers, no tracking.</li>
+          <li><strong>Private files:</strong> Your files are converted in your browser and are never uploaded.</li>
           <li><strong>Multiple formats:</strong> Convert CBZ (manga/comics) and PDF documents to XTC.</li>
           <li><strong>Dithering options:</strong> Choose from Floyd-Steinberg, Atkinson, Sierra-Lite, Ordered, or no dithering for optimal e-ink display.</li>
           <li><strong>Contrast adjustment:</strong> Fine-tune contrast levels for better readability on e-ink screens.</li>
@@ -59,8 +59,8 @@ function AboutPage() {
       <section className="content-section">
         <h2>Frequently Asked Questions</h2>
         <details className="faq-item">
-          <summary>Is my data safe?</summary>
-          <p>Yes. XTC.js processes everything in your browser using JavaScript. Your files are never uploaded to any server. You can even use this tool offline once the page is loaded.</p>
+          <summary>Are my files uploaded?</summary>
+          <p>Your files are converted in your browser and are never uploaded. After your first visit, you can also convert files without an internet connection.</p>
         </details>
         <details className="faq-item">
           <summary>What dithering algorithm should I use?</summary>
@@ -79,9 +79,13 @@ function AboutPage() {
       <section className="content-section">
         <h2>Privacy Policy</h2>
         <p>
-          XTC.js does not collect, store, or transmit any personal data. All file processing occurs locally
-          in your browser. No cookies are used for tracking. Google AdSense may use cookies for ad
-          personalization — see Google's privacy policy for details.
+          Your files and their names stay in your browser. After each conversion, the app tells our server
+          whether the file was a PDF or something else, so we can count how many are made.
+        </p>
+        <p>
+          If you use the manga search, the text you type goes through our server to nyaa.si, and we count
+          the clicks on the download links in the results. The app loads its fonts from Google, and
+          Cloudflare, which hosts the site, counts the visits. XTC.js doesn't use cookies or show ads.
         </p>
       </section>
     </div>
