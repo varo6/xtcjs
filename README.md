@@ -20,7 +20,7 @@ Works with XTEink X4, X4 Pro and X3, and with the Seeed Studio reTerminal Sticky
 ![Bun](https://img.shields.io/badge/Bun-000000?style=flat&logo=bun&logoColor=white)
 [![License](https://img.shields.io/badge/license-MIT-504941?style=flat)](LICENSE)
 
-<sub>Made with ❤️ by <a href="https://github.com/varo6">varo6</a> & <a href="https://github.com/sodafmr">sodaFMR</a></sub>
+<sub>Made with ❤️ by <a href="https://github.com/varo6">varo6</a> & <a href="https://github.com/sodafmr">sodafmr</a></sub>
 
 [Open the app](https://xtcjs.app) | [Quick start](#quick-start) | [Supported readers](#supported-readers) | [FAQ](#faq) | [Contributing](CONTRIBUTING.md) | [Blog](https://xtcjs.app/blog)
 
@@ -201,7 +201,7 @@ Ideas, bug reports and pull requests are welcome. To report a problem or suggest
 
 ## Credits
 
-XTC.js is made by [varo6](https://github.com/varo6) and [SodaFMR](https://github.com/SodaFMR). It started as a browser port of [cbz2xtc](https://github.com/tazua/cbz2xtc).
+XTC.js is made by [varo6](https://github.com/varo6) and [sodafmr](https://github.com/sodafmr). It started as a browser port of [cbz2xtc](https://github.com/tazua/cbz2xtc).
 
 Thanks to the [Seeed Studio team behind reTerminal Sticky](https://www.seeedstudio.com/sticky/), and to everyone who reports bugs and sends ideas.
 
