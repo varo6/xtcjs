@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { RequestsBanner } from '../components/blog/RequestsBanner'
 import { StickyBanner } from '../components/blog/StickyBanner'
 import { blogPosts } from '../lib/blog'
 
@@ -19,6 +20,7 @@ function BlogPage() {
         {blogPosts.map(post => (
           <article className="journal-card" key={post.slug}>
             <Link to={post.to} className="journal-card-cover" aria-label={post.title}>
+              {post.cover === 'requests' && <RequestsBanner />}
               {post.cover === 'sticky' && <StickyBanner />}
             </Link>
             <div className="journal-card-copy">
