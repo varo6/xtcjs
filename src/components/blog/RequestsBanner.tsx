@@ -13,7 +13,7 @@ const PANELS = {
 }
 
 /** A speech bubble. The outline is drawn first so the tail and the ellipse share one edge. */
-function Bubble({ cx, cy, rx, ry, tail, lines = [], outline = INK }: {
+function Bubble({ cx, cy, rx, ry, tail, lines = [], outline = INK, fontSize = 22 }: {
   cx: number
   cy: number
   rx: number
@@ -21,6 +21,7 @@ function Bubble({ cx, cy, rx, ry, tail, lines = [], outline = INK }: {
   tail: string
   lines?: string[]
   outline?: string
+  fontSize?: number
 }) {
   return (
     <g>
@@ -32,9 +33,9 @@ function Bubble({ cx, cy, rx, ry, tail, lines = [], outline = INK }: {
         <ellipse cx={cx} cy={cy} rx={rx} ry={ry} />
         <polygon points={tail} />
       </g>
-      <text x={cx} textAnchor="middle" fill={INK} fontSize="22" fontWeight="700" letterSpacing="-.5">
+      <text x={cx} textAnchor="middle" fill={INK} fontSize={fontSize} fontWeight="700" letterSpacing="-.5">
         {lines.map((line, i) => (
-          <tspan key={line} x={cx} y={cy + 8 + (i - (lines.length - 1) / 2) * 25}>{line}</tspan>
+          <tspan key={line} x={cx} y={cy + fontSize * 0.36 + (i - (lines.length - 1) / 2) * 25}>{line}</tspan>
         ))}
       </text>
     </g>
@@ -42,13 +43,13 @@ function Bubble({ cx, cy, rx, ry, tail, lines = [], outline = INK }: {
 }
 
 /** Lines that point at the middle of a panel, as in an action scene. */
-function speedLines(cx: number, cy: number, inner: number): string {
+function speedLines(cx: number, cy: number, inner: number, outer = 220): string {
   return Array.from({ length: 46 }, (_, i) => {
     const angle = (i / 46) * Math.PI * 2
     const near = inner + ((i * 37) % 23)
     const spread = 0.022 + ((i * 13) % 5) * 0.006
     const at = (a: number, r: number) => `${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`
-    return `M${at(angle, near)}L${at(angle - spread, 220)}L${at(angle + spread, 220)}Z`
+    return `M${at(angle, near)}L${at(angle - spread, outer)}L${at(angle + spread, outer)}Z`
   }).join('')
 }
 
@@ -123,5 +124,22 @@ export function RequestsBanner() {
         <polygon key={name} points={points} fill="none" stroke={name === 'next' ? RED : INK} strokeWidth="3.5" strokeLinejoin="round" />
       ))}
     </svg>
+  )
+}
+
+/** The empty panel of the banner, filled with an invitation to write to us. */
+export function RequestsInvitation({ href }: { href: string }) {
+  return (
+    <a href={href} className="journal-invitation" aria-label="Open an issue on GitHub">
+      <svg viewBox="0 0 650 210" aria-hidden="true">
+        <clipPath id="invitation-panel"><polygon points="6,6 644,6 622,204 6,204" /></clipPath>
+        <g clipPath="url(#invitation-panel)">
+          <rect width="650" height="210" fill={LIGHT} />
+          <path d={speedLines(320, 98, 128, 460)} fill={TINT} />
+          <Bubble cx={320} cy={94} rx={212} ry={58} tail="236,136 284,146 226,186" lines={['Open an issue on GitHub']} outline={RED} fontSize={31} />
+        </g>
+        <polygon points="6,6 644,6 622,204 6,204" fill="none" stroke={RED} strokeWidth="4" strokeLinejoin="round" />
+      </svg>
+    </a>
   )
 }

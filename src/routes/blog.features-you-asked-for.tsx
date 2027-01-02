@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { BlogArticle } from '../components/blog/BlogArticle'
+import { ContrastFigure } from '../components/blog/ContrastFigure'
 import { LongStripFigure } from '../components/blog/LongStripFigure'
-import { RequestsBanner } from '../components/blog/RequestsBanner'
+import { RequestsBanner, RequestsInvitation } from '../components/blog/RequestsBanner'
 import { requestsPost } from '../lib/blog'
 
 export const Route = createFileRoute('/blog/features-you-asked-for')({
@@ -44,13 +45,31 @@ function RequestsPost() {
           scanned book that starts directly with text is split from its first page. volkanoktar
           needed this for the book in <a href={`${REPO}/issues/50`}>issue #50</a>.
         </p>
-        <h3>Long vertical pages</h3>
+        <h3>Reading direction</h3>
         <p>
-          Very tall pages, like the ones in webtoons, lost part of the drawing when they were split
-          into overlapping thirds. Now the whole page reaches your reader. We found this while looking
-          into <a href={`${REPO}/issues/55`}>a report from vijaypatil141516</a>.
+          Double pages were always split in manga order. CBZ and CBR files now have
+          a <strong>Reading Direction</strong> option. If you choose <strong>Comics (left to right)</strong>,
+          the left page comes first. stunrelay suggested it
+          in <a href={`${REPO}/issues/65`}>issue #65</a> and wrote the code.
         </p>
-        <LongStripFigure />
+        <h3>Contrast on clean pages</h3>
+        <p>
+          On pages with little ink, like many PDFs, the contrast could smear the text or do nothing. Now
+          each level makes the text a bit darker and the paper stays white.
+        </p>
+        <ContrastFigure />
+        <div className="strip-section">
+          <div>
+            <h3>Long vertical pages</h3>
+            <p>
+              Very tall pages, like the ones in webtoons, lost part of the drawing when they were split
+              into overlapping thirds. Now the whole page reaches your reader. We found this while looking
+              into <a href={`${REPO}/issues/55`}>a report from vijaypatil141516</a>.
+            </p>
+            <p className="journal-note">The drawing shows an 800×8000 page split for a 480×800 screen.</p>
+          </div>
+          <LongStripFigure />
+        </div>
         <h3>Speed and memory</h3>
         <p>
           The converter appears sooner and big files need less memory, which helps most on phones and
@@ -76,10 +95,6 @@ function RequestsPost() {
           it on a real reader before we add it. If you have one, tell us
           in <a href={`${REPO}/pull/73`}>pull request #73</a>.
         </p>
-        <p>
-          We're also reviewing <a href={`${REPO}/pull/67`}>a change from stunrelay</a> that lets you choose
-          the reading direction, so double pages in Western comics can be split from left to right.
-        </p>
       </section>
       <section>
         <h2>Tell us your idea</h2>
@@ -94,7 +109,7 @@ function RequestsPost() {
           which reader.
         </p>
         <p>Thank you to everyone who has written to us so far.</p>
-        <a href={`${REPO}/issues/new`} className="journal-cta">Open an issue on GitHub →</a>
+        <RequestsInvitation href={`${REPO}/issues/new`} />
       </section>
     </BlogArticle>
   )
