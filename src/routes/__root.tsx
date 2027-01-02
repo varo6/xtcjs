@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { BlogLayout } from '../components/blog/BlogLayout'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { MangaSearch } from '../components/MangaSearch'
+import { latestPost } from '../lib/blog'
 
 export const Route = createRootRoute({
   component: RootLayout,
@@ -76,11 +77,11 @@ function RootLayout() {
             </a>{' '}
             ♥
           </p>
-          <div className="sticky-announcement">
+          <div className="announcement">
             <span className="announcement-badge">New</span>
-            <span>Sticky support</span>
-            <Link to="/blog/introducing-sticky" className="announcement-detail">
-              Meet reTerminal Sticky <span aria-hidden="true">↗</span>
+            <span>{latestPost.category}</span>
+            <Link to={latestPost.to} className="announcement-detail">
+              {latestPost.title} <span aria-hidden="true">↗</span>
             </Link>
           </div>
         </header>

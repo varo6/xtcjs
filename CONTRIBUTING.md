@@ -57,7 +57,7 @@ If you change the converted pages on purpose, `e2e/golden.e2e.ts` fails. Record 
 ## Adding a blog post
 
 1. Add a route in `src/routes/`, following `blog.introducing-sticky.tsx`.
-2. Add its entry to `src/lib/blog.ts`, with the same fields as the existing posts, and export it for your route. The blog shows the posts in that order.
+2. Add its entry to `src/lib/blog.ts`, with the same fields as the existing posts, and export it for your route. The blog shows the posts in that order, and the first one also appears next to **New** at the top of the converter.
 3. Use `BlogArticle` from `src/components/blog/` for the layout, and pass the banner through its `banner` prop.
 4. Add the cover to `src/routes/blog.index.tsx`. The blog styles are in `src/styles/blog.css`.
 5. Run `bun run build` to update `src/routeTree.gen.ts`, commit that file and check the result.

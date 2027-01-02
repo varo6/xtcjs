@@ -22,3 +22,4 @@ export const blogPosts = [
 ]
 
 export const [requestsPost, stickyPost] = blogPosts
+export const latestPost = blogPosts[0]

@@ -107,6 +107,10 @@ function RequestsPost() {
           Pro and X3 or the reTerminal Sticky, and we'd love to see that list grow.
         </p>
         <p>
+          Thank you, Indogamer262, for sending us the code for the eegoread A4
+          in <a href={`${REPO}/pull/52`}>pull request #52</a>. We'll add it once it's been tested on a real one.
+        </p>
+        <p>
           If your reader isn't there yet, tell us which one you have. And if you can try a test file on it
           for us, even better, because we can't have every reader at home.
         </p>

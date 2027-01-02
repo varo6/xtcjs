@@ -161,7 +161,7 @@ body {
   text-underline-offset: 4px;
 }
 
-.sticky-announcement {
+.announcement {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
