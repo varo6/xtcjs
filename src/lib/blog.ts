@@ -7,7 +7,7 @@ export const blogPosts = [
     category: 'Community update',
     author: 'The XTC.js team',
     readingTime: '3 min read',
-    excerpt: 'Merging XTCH files, JPEG XL pages and other changes that started as an issue on GitHub, and how to ask for the next one.',
+    excerpt: 'A thank you to everyone who has written to us, and a look at the new things in XTC.js that came from your messages.',
   },
   {
     slug: 'introducing-sticky',

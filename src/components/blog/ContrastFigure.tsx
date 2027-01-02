@@ -1,14 +1,12 @@
-import before from '../../assets/blog/contrast-before.png'
-import now from '../../assets/blog/contrast-now.png'
+import page from '../../assets/blog/contrast.webp'
 
 export function ContrastFigure() {
   return (
-    <figure className="journal-figure">
-      <div className="contrast-figure">
-        <div><img src={before} width="315" height="205" alt="The text is smeared and has gray dots around every letter." /><strong>Before</strong></div>
-        <div><img src={now} width="315" height="205" alt="The same text with clean black letters on white." /><strong>Now</strong></div>
-      </div>
-      <figcaption>Part of the same PDF page, converted with <strong>Contrast</strong> on <strong>Medium</strong>.</figcaption>
+    <figure className="journal-figure contrast-figure">
+      <img src={page} width="1300" height="800" loading="lazy"
+        alt="The first page of Alice's Adventures in Wonderland on a reader. On the left half the letters are smudged, with gray dots around them. On the right half they are clean and black on white." />
+      <div className="figure-labels"><strong>Before</strong><strong>Now</strong></div>
+      <figcaption>One page of <cite>Alice's Adventures in Wonderland</cite>, from a PDF made of page images, converted with <strong>Contrast</strong> on <strong>Medium</strong>.</figcaption>
     </figure>
   )
 }
