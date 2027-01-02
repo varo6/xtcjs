@@ -65,6 +65,10 @@ function contrastLut(data: Uint8ClampedArray, level: number): Uint8ClampedArray 
     }
   }
 
+  // On a page with little ink, the darkest share of its pixels reaches into the paper.
+  // Keep the black point away from light paper, so text gets darker and the paper stays clean.
+  if (whitePoint > 127) blackPoint = Math.min(blackPoint, whitePoint * (0.4 + 0.05 * level));
+
   const range = whitePoint - blackPoint;
   if (range <= 0) return null;
   return Uint8ClampedArray.from({ length: 256 }, (_, value) => ((value - blackPoint) / range) * 255);
