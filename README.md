@@ -20,6 +20,8 @@ Works with XTEink X4, X4 Pro and X3, and with the Seeed Studio reTerminal Sticky
 ![Bun](https://img.shields.io/badge/Bun-000000?style=flat&logo=bun&logoColor=white)
 [![License](https://img.shields.io/badge/license-MIT-504941?style=flat)](LICENSE)
 
+<sub>Made with ❤️ by <a href="https://github.com/varo6">varo6</a> & <a href="https://github.com/sodafmr">sodaFMR</a></sub>
+
 [Open the app](https://xtcjs.app) | [Quick start](#quick-start) | [Supported readers](#supported-readers) | [FAQ](#faq) | [Contributing](CONTRIBUTING.md) | [Blog](https://xtcjs.app/blog)
 
 <img src=".github/assets/result.webp" alt="A comic page in color with its bottom part marked, and next to it that part in black and white as the reader shows it" width="830">
