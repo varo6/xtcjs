@@ -144,7 +144,7 @@ export function makeImage(png: Buffer, name = 'fixture.png'): Source {
 // ----------------------------------------------------------------- options
 
 export const baseOptions: ConversionOptions = {
-  device: 'X4', orientation: 'landscape', splitMode: 'overlap', splitSpreads: true,
+  device: 'X4', orientation: 'landscape', splitMode: 'overlap', splitSpreads: true, readingDirection: 'rtl',
   coverPortrait: true, firstPageIsCover: true, pageOverview: 'none', contrast: 0, dithering: 'none',
   horizontalMargin: 0, verticalMargin: 0, is2bit: false, landscapeFlipClockwise: false,
   showProgressPreview: false, imageMode: 'letterbox', videoFps: 1,

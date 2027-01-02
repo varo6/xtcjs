@@ -72,7 +72,7 @@ function renderPage(source: DecodedPage, pageNum: number, options: ConversionOpt
   }
 
   const spreadSegments = options.splitSpreads
-    ? calculateSpreadSegments(width, height, options.splitMode, targetWidth, targetHeight)
+    ? calculateSpreadSegments(width, height, options.splitMode, targetWidth, targetHeight, options.readingDirection)
     : []
   if (options.splitMode === 'overlap' || spreadSegments.length > 0) {
     const segments = spreadSegments.length > 0

@@ -20,7 +20,7 @@ test('splits wide manga pages only when spread splitting is enabled', () => {
   expect(shouldSplitPage(1643, 1200, 'landscape', 'overlap', false)).toBe(false)
 })
 
-test('enlarges the reported spread in right-to-left, top-to-bottom order', () => {
+test('enlarges the reported spread in right-to-left, top-to-bottom order by default', () => {
   const segments = calculateSpreadSegments(1643, 1200, 'overlap')
   expect(segments).toHaveLength(6)
   expect(segments.slice(0, 3)).toEqual(
@@ -67,6 +67,18 @@ test('half splitting covers every pixel of odd-sized spreads', () => {
     { x: 821, y: 600, w: 822, h: 601 },
     { x: 0, y: 0, w: 821, h: 600 },
     { x: 0, y: 600, w: 821, h: 601 },
+  ])
+})
+
+test('orders wide spreads left-to-right for western comics', () => {
+  const segments = calculateSpreadSegments(1643, 1200, 'split', 480, 800, 'ltr')
+  expect(segments.slice(0, 2)).toEqual([
+    { x: 0, y: 0, w: 821, h: 600 },
+    { x: 0, y: 600, w: 821, h: 600 },
+  ])
+  expect(segments.slice(2)).toEqual([
+    { x: 821, y: 0, w: 822, h: 600 },
+    { x: 821, y: 600, w: 822, h: 600 },
   ])
 })
 

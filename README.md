@@ -69,7 +69,7 @@ XTC.js doesn't make files for Kindle or Kobo. [Kindle Comic Converter](https://g
 | **Video** | MP4, WebM, MKV, AVI and MOV, if your browser can play the file |
 
 - Split pages into overlapping thirds or into halves, so the text is large enough to read.
-- Split the double pages of a CBZ or CBR from right to left, in manga order.
+- Split the double pages of a CBZ or CBR in the order you read them, from right to left for manga or from left to right for Western comics.
 - Choose the contrast and the dithering, which draws gray tones with patterns of black and white dots.
 - Export XTC in black and white, or XTCH with four gray levels (experimental).
 - Merge several CBZ, PDF, XTC or XTCH files of the same type in **Merge / Split**, or split one by page ranges or into equal parts.
@@ -103,7 +103,7 @@ Change **Contrast** in **Advanced Settings** and compare the results in the prev
 
 A full manga page is hard to read on a small screen, so the app splits it into larger pieces that overlap. To see whole pages, choose **Portrait** under **Orientation**. In Landscape, **No split** also keeps each page whole, but smaller.
 
-To keep only the double pages whole, uncheck **Split wide pages (right to left)**. Uncheck it also for comics that read from left to right, because the app puts the right half first.
+To keep only the double pages whole, uncheck **Split wide pages**. If your comic reads from left to right, choose **Comics (left to right)** under **Reading Direction**.
 </details>
 
 <details>

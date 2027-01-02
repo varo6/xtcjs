@@ -24,8 +24,9 @@ function renderPdfOptions(
 ) {
   const options: ConversionOptions = {
     device,
-    splitMode: 'nosplit',
-    splitSpreads: false,
+    splitMode: orientation === 'landscape' ? 'overlap' : 'nosplit',
+    splitSpreads: true,
+    readingDirection: 'rtl',
     pageOverview: 'none',
     dithering: 'atkinson',
     is2bit: false,
@@ -125,4 +126,10 @@ test('keeps the live region mounted but drops the notice reference when unselect
   expect(x4Markup).toContain('aria-live="polite"')
   expect(x4Markup).not.toContain('Requires CrossPoint Reader firmware')
   expect(x4Markup).not.toContain('aria-describedby')
+})
+
+test('offers a reading direction only where wide pages are split', () => {
+  expect(renderPdfOptions('landscape', 'X4', true, 'cbz')).toContain('id="readingDirection"')
+  expect(renderPdfOptions('portrait', 'X4', true, 'cbz')).not.toContain('id="readingDirection"')
+  expect(renderPdfOptions('landscape', 'X4', true, 'pdf')).not.toContain('id="readingDirection"')
 })
