@@ -148,7 +148,7 @@ function startRun(scheduler: Scheduler, { pages, workers, rejections = 0 }: Boun
     run.trace.push(description)
   }
 
-  const pool = workers > 0 ? new ConvertWorkerPool(workers) : null
+  const pool = workers > 0 ? new ConvertWorkerPool(workers, () => new Worker('')) : null
   const noOptions = {} as ConversionOptions
 
   scheduler<LoadedPage, ConvertedPage>({

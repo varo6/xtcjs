@@ -25,11 +25,12 @@ const TOC_HEADER_SIZE = 16;
 const TOC_ENTRY_SIZE = 96;
 const TOC_TITLE_SIZE = 80;
 
-// Flags for metadata presence: 0x01000100 with extra byte at 0x0C = 0x01
-const FLAG_HAS_METADATA_LOW = 0x01000100;
+// Metadata and chapter presence are separate flags in the native header.
+const FLAG_HAS_METADATA_LOW = 0x00000100;
+const FLAG_HAS_CHAPTERS_LOW = 0x01000000;
 const FLAG_HAS_METADATA_HIGH = 0x00000001;
 
-function getXtgDimensions(xtgBlob: ArrayBuffer): { width: number; height: number } {
+export function getXtgDimensions(xtgBlob: ArrayBuffer): { width: number; height: number } {
   if (xtgBlob.byteLength < 8) {
     return { width: 480, height: 800 };
   }
@@ -38,6 +39,27 @@ function getXtgDimensions(xtgBlob: ArrayBuffer): { width: number; height: number
     width: view.getUint16(4, true),
     height: view.getUint16(6, true)
   };
+}
+
+function assertPageData(blob: ArrayBuffer, is2bit: boolean): void {
+  const bytes = new Uint8Array(blob);
+  if (blob.byteLength < 22 || bytes[0] !== 0x58 || bytes[1] !== 0x54 ||
+      bytes[2] !== (is2bit ? 0x48 : 0x47) || bytes[3] !== 0) {
+    throw new Error('Page format does not match the XTC/XTCH output bit depth');
+  }
+  const { width, height } = getXtgDimensions(blob);
+  const expectedSize = is2bit ? Math.ceil(height / 8) * width * 2 : Math.ceil(width / 8) * height;
+  if (!width || !height || blob.byteLength < 22 + expectedSize) {
+    throw new Error('Incomplete page data');
+  }
+}
+
+/** UTF-8 bytes of a text, cut to the field size without leaving half a character at the end. */
+function encodeField(text: string, maxBytes: number): Uint8Array {
+  const bytes = new TextEncoder().encode(text);
+  let length = Math.min(bytes.length, maxBytes);
+  while (length > 0 && (bytes[length] & 0xc0) === 0x80) length--;
+  return bytes.subarray(0, length);
 }
 
 /**
@@ -51,24 +73,33 @@ export async function buildXtc(
     imageDataToXtg(page.canvas.getContext('2d')!.getImageData(0, 0, page.canvas.width, page.canvas.height))
   );
 
-  return buildXtcFromXtgPages(xtgBlobs, options);
+  return (await buildXtcFromXtgPages(xtgBlobs, options)).arrayBuffer();
 }
 
 /**
- * Build XTC file from pre-encoded XTG page blobs.
+ * Build XTC file from pre-encoded XTG or XTH page buffers. A Blob of parts, because a
+ * long 2-bit book does not fit in one more contiguous ArrayBuffer on many devices.
  */
 export async function buildXtcFromXtgPages(
   xtgBlobs: ArrayBuffer[],
   options: XtcBuildOptions = {}
-): Promise<ArrayBuffer> {
+): Promise<Blob> {
 
   const is2bit = options.is2bit || false;
   const pageCount = xtgBlobs.length;
+  if (pageCount < 1 || pageCount > 65535) {
+    throw new Error('XTC/XTCH files must contain between 1 and 65535 pages');
+  }
+  if ((options.metadata?.toc.length ?? 0) > 65535) {
+    throw new Error('XTC/XTCH files support at most 65535 chapters');
+  }
+  xtgBlobs.forEach(blob => assertPageData(blob, is2bit));
   const hasMetadata = options.metadata && (
     options.metadata.title ||
     options.metadata.author ||
     options.metadata.toc.length > 0
   );
+  const hasChapters = (options.metadata?.toc.length ?? 0) > 0;
 
   // Calculate metadata section size
   let metadataSize = 0;
@@ -81,7 +112,9 @@ export async function buildXtcFromXtgPages(
       metadataSize += options.metadata!.toc.length * TOC_ENTRY_SIZE;
     }
     // TOC entries start after header + title + author + toc header
-    tocEntriesOffset = HEADER_WITH_METADATA_SIZE + TITLE_SIZE + AUTHOR_SIZE + TOC_HEADER_SIZE;
+    if (hasChapters) {
+      tocEntriesOffset = HEADER_WITH_METADATA_SIZE + TITLE_SIZE + AUTHOR_SIZE + TOC_HEADER_SIZE;
+    }
   }
 
   // Calculate offsets
@@ -90,12 +123,7 @@ export async function buildXtcFromXtgPages(
   const indexOffset = headerSize + metadataSize;
   const dataOffset = indexOffset + (pageCount * INDEX_ENTRY_SIZE);
 
-  let totalSize = dataOffset;
-  for (const blob of xtgBlobs) {
-    totalSize += blob.byteLength;
-  }
-
-  const buffer = new ArrayBuffer(totalSize);
+  const buffer = new ArrayBuffer(dataOffset);
   const view = new DataView(buffer);
   const uint8 = new Uint8Array(buffer);
 
@@ -110,7 +138,7 @@ export async function buildXtcFromXtgPages(
 
   // Flags
   if (hasMetadata) {
-    view.setUint32(8, FLAG_HAS_METADATA_LOW, true);
+    view.setUint32(8, FLAG_HAS_METADATA_LOW | (hasChapters ? FLAG_HAS_CHAPTERS_LOW : 0), true);
     view.setUint32(12, FLAG_HAS_METADATA_HIGH, true);
   } else {
     view.setUint32(8, 0, true);
@@ -148,25 +176,15 @@ export async function buildXtcFromXtgPages(
     relOffset += blob.byteLength;
   }
 
-  // Write page data
-  let writeOffset = dataOffset;
-  for (const blob of xtgBlobs) {
-    uint8.set(new Uint8Array(blob), writeOffset);
-    writeOffset += blob.byteLength;
-  }
-
-  return buffer;
+  return new Blob([buffer, ...xtgBlobs], { type: 'application/octet-stream' });
 }
 
-/**
- * Build XTC file directly from pre-encoded page buffers (XTG or XTH).
- * Used by metadata editing to preserve page payloads without re-encoding.
- */
+/** The same file as one ArrayBuffer, for merge and split. */
 export async function buildXtcFromBuffers(
   pageBlobs: ArrayBuffer[],
   options: XtcBuildOptions = {}
 ): Promise<ArrayBuffer> {
-  return buildXtcFromXtgPages(pageBlobs, options);
+  return (await buildXtcFromXtgPages(pageBlobs, options)).arrayBuffer();
 }
 
 /**
@@ -178,22 +196,17 @@ function writeMetadata(
   offset: number,
   metadata: BookMetadata
 ): void {
-  const encoder = new TextEncoder();
   let currentOffset = offset;
 
   // Write title (128 bytes, null-terminated)
   if (metadata.title) {
-    const titleBytes = encoder.encode(metadata.title);
-    const titleLen = Math.min(titleBytes.length, TITLE_SIZE - 1);
-    uint8.set(titleBytes.subarray(0, titleLen), currentOffset);
+    uint8.set(encodeField(metadata.title, TITLE_SIZE - 1), currentOffset);
   }
   currentOffset += TITLE_SIZE;
 
   // Write author (112 bytes, null-terminated)
   if (metadata.author) {
-    const authorBytes = encoder.encode(metadata.author);
-    const authorLen = Math.min(authorBytes.length, AUTHOR_SIZE - 1);
-    uint8.set(authorBytes.subarray(0, authorLen), currentOffset);
+    uint8.set(encodeField(metadata.author, AUTHOR_SIZE - 1), currentOffset);
   }
   currentOffset += AUTHOR_SIZE;
 
@@ -232,14 +245,11 @@ function writeTocEntries(
   offset: number,
   toc: TocEntry[]
 ): void {
-  const encoder = new TextEncoder();
   let entryOffset = offset;
 
   for (const entry of toc) {
     // Title (80 bytes, null-terminated)
-    const titleBytes = encoder.encode(entry.title);
-    const titleLen = Math.min(titleBytes.length, TOC_TITLE_SIZE - 1);
-    uint8.set(titleBytes.subarray(0, titleLen), entryOffset);
+    uint8.set(encodeField(entry.title, TOC_TITLE_SIZE - 1), entryOffset);
 
     // Start page (2 bytes, 1-indexed)
     view.setUint16(entryOffset + TOC_TITLE_SIZE, entry.startPage, true);

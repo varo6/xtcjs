@@ -112,7 +112,7 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
                 type="checkbox"
                 id="coverPortrait"
                 checked={options.coverPortrait}
-                disabled={fileType === 'cbz' && options.firstPageIsCover === false}
+                disabled={options.firstPageIsCover === false}
                 onChange={(e) => onChange({ ...options, coverPortrait: e.target.checked })}
               />
               <span>Keep cover portrait</span>
@@ -267,7 +267,7 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
               <h2>Advanced</h2>
             </div>
 
-            {fileType === 'cbz' && (
+            {(fileType === 'cbz' || fileType === 'pdf') && (
               <div className="option option-checkbox">
                 <label htmlFor="firstPageIsCover" className="checkbox-label">
                   <input
@@ -280,7 +280,7 @@ export function Options({ options, onChange, fileType = 'cbz' }: OptionsProps) {
                   <span>Treat first page as cover</span>
                 </label>
                 <InfoNote id="first-page-cover-note">
-                  Turn off for chapters without a cover. The first page will use your normal orientation and page split.
+                  Turn off when the first page is content. It will use your normal orientation and page split.
                 </InfoNote>
               </div>
             )}

@@ -35,6 +35,32 @@ test('enlarges the reported spread in right-to-left, top-to-bottom order by defa
   }
 })
 
+test('keeps the segments of pages that fit in ten', () => {
+  const starts = (width: number, height: number, targetWidth?: number, targetHeight?: number) =>
+    calculateOverlapSegments(width, height, targetWidth, targetHeight).map(segment => segment.y)
+  expect(starts(800, 1200)).toEqual([0, 360, 720])
+  expect(starts(800, 4000)).toEqual([0, 440, 880, 1320, 1760, 2200, 2640, 3080, 3520])
+  // The last segment takes the rows left over by the rounded step.
+  expect(calculateOverlapSegments(1201, 1645).at(-1)).toEqual({ x: 0, y: 924, w: 1201, h: 721 })
+  expect(starts(1201, 1645, 528, 792)).toEqual([0, 422, 844])
+})
+
+test('covers every row of a long vertical strip with equal, overlapping segments', () => {
+  for (const [targetWidth, targetHeight] of [[480, 800], [528, 792]]) {
+    for (const [width, height] of [[800, 5500], [800, 8000], [800, 12000], [720, 20000], [690, 50000], [2, 400]]) {
+      const segments = calculateOverlapSegments(width, height, targetWidth, targetHeight)
+      expect(segments.length).toBeGreaterThan(10)
+      expect(segments[0].y).toBe(0)
+      expect(segments.at(-1)!.y + segments.at(-1)!.h).toBe(height)
+      segments.forEach((segment, i) => {
+        expect(segment.h).toBe(segments[0].h)
+        if (i > 0) expect(segment.y).toBeLessThanOrEqual(segments[i - 1].y + segments[i - 1].h)
+      })
+    }
+  }
+  expect(calculateOverlapSegments(800, 20000)).toHaveLength(44)
+})
+
 test('half splitting covers every pixel of odd-sized spreads', () => {
   expect(calculateSpreadSegments(1643, 1201, 'split')).toEqual([
     { x: 821, y: 0, w: 822, h: 600 },

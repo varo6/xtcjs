@@ -64,6 +64,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
+        // pdf.js never loads these here: form scripting is off, and every supported browser has WebAssembly.
+        globIgnores: ['pdfjs/wasm/quickjs-eval.*', 'pdfjs/wasm/*_nowasm_fallback.js'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

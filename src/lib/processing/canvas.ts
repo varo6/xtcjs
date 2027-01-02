@@ -28,24 +28,25 @@ export function encodeJpeg(canvas: PageCanvas, quality: number): Promise<Blob> {
   })
 }
 
-export function rotateCanvas(canvas: PageCanvas, degrees: number): PageCanvas {
-  const quarterTurn = degrees === -90 || degrees === 90
-  const rotated = createCanvas(quarterTurn ? canvas.height : canvas.width, quarterTurn ? canvas.width : canvas.height)
+/** Copies a region turned 90 degrees clockwise or counterclockwise. Integer matrices keep it an exact pixel copy. */
+export function extractAndRotate(source: PageCanvas, x: number, y: number, w: number, h: number, degrees: 90 | -90): PageCanvas {
+  const rotated = createCanvas(h, w)
   const ctx = context2d(rotated)
-  ctx.translate(rotated.width / 2, rotated.height / 2)
-  ctx.rotate(degrees * Math.PI / 180)
-  ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2)
+  ctx.imageSmoothingEnabled = false
+  if (degrees === 90) ctx.setTransform(0, 1, -1, 0, h, 0)
+  else ctx.setTransform(0, -1, 1, 0, 0, w)
+  ctx.drawImage(source, x, y, w, h, 0, 0, w, h)
   return rotated
+}
+
+export function rotateCanvas(canvas: PageCanvas, degrees: 90 | -90): PageCanvas {
+  return extractAndRotate(canvas, 0, 0, canvas.width, canvas.height, degrees)
 }
 
 export function extractRegion(source: PageCanvas, x: number, y: number, w: number, h: number): PageCanvas {
   const region = createCanvas(w, h)
   context2d(region).drawImage(source, x, y, w, h, 0, 0, w, h)
   return region
-}
-
-export function extractAndRotate(source: PageCanvas, x: number, y: number, w: number, h: number, degrees: number): PageCanvas {
-  return rotateCanvas(extractRegion(source, x, y, w, h), degrees)
 }
 
 export function resizeWithPadding(canvas: PageCanvas, padColor: number, targetWidth: number, targetHeight: number): PageCanvas {

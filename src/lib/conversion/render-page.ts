@@ -1,5 +1,5 @@
 import { applyDithering } from '../processing/dithering'
-import { applyContrast, calculateFourWaySegments, calculateOverlapSegments, calculateSpreadSegments, findContentBounds, shouldSplitPage, toGrayscale } from '../processing/image'
+import { calculateFourWaySegments, calculateOverlapSegments, calculateSpreadSegments, findContentBounds, shouldSplitPage, toGrayscale } from '../processing/image'
 import { context2d, createCanvas, encodeJpeg, extractAndRotate, extractRegion, resizeWithPadding, rotateCanvas, type PageCanvas } from '../processing/canvas'
 import { imageDataToXtg, imageDataToXth } from '../processing/xtg'
 import { getTargetDimensions } from '../devices'
@@ -46,10 +46,7 @@ function renderPage(source: DecodedPage, pageNum: number, options: ConversionOpt
   ctx.fillStyle = 'rgb(255, 255, 255)'
   ctx.fillRect(0, 0, width, height)
   ctx.drawImage(source, x, y, width, height, 0, 0, width, height)
-  if (options.contrast > 0) {
-    applyContrast(ctx, width, height, options.contrast)
-  }
-  toGrayscale(ctx, width, height)
+  toGrayscale(ctx, width, height, options.contrast)
 
   const page = (suffix: string, canvas: PageCanvas): RenderedPage => {
     applyDithering(context2d(canvas), targetWidth, targetHeight, options.dithering, options.is2bit)
